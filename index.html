@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101215">
-<meta name="description" content="Explore the same order query with a table scan and a sorted index. Compare simulated page reads, key order, row lookups and exact results.">
+<meta name="description" content="Explore the same order query with a table scan and a sorted index. Compare distinct simulated pages, key order, row lookups and exact results.">
 <title>SQL Query Visualiser</title>
 <style>
 :root{color-scheme:dark;--bg:#0e1013;--panel:#16191e;--line:#2c3138;--soft:#20242a;--muted:#a5adb9;--ink:#f1f4f8;--lime:#c0f88e;--purple:#b6a8ff;--amber:#ffbf80;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
@@ -108,7 +108,7 @@ pre{margin:0;padding:3px 15px 2px 20px;max-width:100%;font:12px/1.63 var(--mono)
 .key span{display:inline-flex;align-items:center;gap:6px}
 .key span:before{content:'';width:8px;height:8px;border-radius:2px;background:#3a404b}
 .key .probe:before{background:#6bbecb}
-.key .hit:before{background:linear-gradient(to right,var(--purple) 50%, var(--lime) 50%)}
+.key .hit:before{background:linear-gradient(to right,var(--purple) 33%, var(--lime) 33%,var(--lime) 67%,var(--amber) 67%)}
 .insight{margin-top:16px;border-top:1px solid var(--line);padding-top:15px;align-items:flex-start;font-size:13px;color:#cbd2db;gap:10px;line-height:1.5}
 .insight svg{color:var(--lime);margin-top:1px}
 #hint{position:fixed;z-index:10;display:block;pointer-events:none;border:1px solid #49515d;background:#171b22;color:white;border-radius:8px;padding:8px 12px;font:12px/1.5 var(--mono);box-shadow:0 4px 18px #0007}
@@ -162,6 +162,177 @@ dialog .action{padding:6px 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#replay{display:none}}
 @media(max-width:580px){.heading{flex-wrap:nowrap}.heading .action{flex:none}.code:not([open]){padding-bottom:0}.node small{overflow-wrap:anywhere}}
 @media(max-width:360px){.summary{display:grid;gap:1px}}
+
+/* Scenario and comparison controls */
+#guideStart{color:var(--lime);border-color:#46573e;background:#1c2920}
+#guideStart:hover,#nextStep:hover{border-color:var(--lime)}
+.coaching{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:16px 20px;gap:18px;background:linear-gradient(115deg,#192824,#151d23 68%);border-color:#345247}
+.coaching h2{font-size:18px;letter-spacing:-.02em;margin-block:2px}
+.coaching p{color:#c5d0d9;max-width:83ch;font-size:13px}
+.coaching .eyebrow{color:var(--lime)}
+.coaching .flex{flex-shrink:0}
+#nextStep{background:var(--lime);color:#1a261a;border-color:var(--lime);font-weight:600}
+#edit{display:none}
+.dataOptions{border-top:1px solid var(--line)}
+.dataOptions summary,#writes summary{cursor:pointer;font-size:13px;font-weight:500}
+.dataOptions summary{padding:15px 21px}
+.dataOptions summary span:first-child{margin-left:4px}
+#sampleText{float:right;color:#b2bccb;font-size:12px;line-height:21px}
+.dataOptions .fields{padding-top:0}
+#bars{display:grid;gap:5px}
+#bars>div{display:grid;grid-template-columns:37% 1fr 45px;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)}
+#bars i{height:5px;background:#292f39;border-radius:3px;overflow:hidden}
+#bars i b{display:block;height:100%;background:#817aad}
+#bars .selected,#bars .selected span{color:var(--lime)}
+#bars .selected i b{background:var(--lime)}
+#bars .mono{text-align:right}
+#code:not([open]){padding-bottom:0}
+#sql{font-size:11.5px}
+#sqlTip{padding:6px 20px 0}
+#copybuffer{max-width:calc(100% - 32px);margin:10px 16px}
+#code[open] #copy{display:flex}
+.score{padding-block:18px}
+#outcome{font-size:15px}
+#score{font-size:clamp(31px,3vw,42px)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.metric{display:grid;gap:3px;justify-items:start;line-height:1.3;padding:10px 14px;min-width:0;background:#101318;border:1px solid #2f343d;border-radius:10px;font-size:13px;text-align:left}
+.metric span{font-weight:550;display:flex;align-items:center;gap:8px}
+.metric b{font-size:27px;font-weight:600;color:var(--lime);letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.05}
+.metric.base b{color:var(--purple)}
+#narrow b{color:var(--amber)}
+.metric[aria-pressed=true]{border-color:#6b8e59;background:#1b261f}
+#narrow[aria-pressed=true]{border-color:#97704b;background:#2c231c}
+.metric[aria-pressed=true] span:after{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime)}
+#narrow[aria-pressed=true] span:after{background:var(--amber)}
+.metric:hover:not(.base){border-color:#8795a6}
+.metric small{font-size:11.5px;color:#b5bdc9}
+.comparison{margin-top:10px;justify-content:space-between}
+#pin{flex-shrink:0;font-size:12px}
+#compareCaption{font-size:13px}
+#compareText{margin-top:2px}
+.cards{margin-top:12px}
+.card{padding:12px 14px}
+.card h3{font-size:13px}
+
+.card .map{margin-top:9px}
+.legend{margin-top:7px}
+.lookup{margin-top:10px;padding-block:10px}
+.pageinfo{margin-top:9px}
+.insight{margin-top:12px;padding-top:11px}
+#pipeline{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 0}
+.route{grid-column:1/-1;grid-template-columns:repeat(var(--length,3),minmax(0,1fr));gap:16px}
+.route+.route{margin-top:0}
+.node{padding:8px 10px}
+.node+.node:before{width:16px;left:-17px}
+.node small{overflow-wrap:anywhere}
+#toast{position:fixed;z-index:10;bottom:28px;left:50%;transform:translate(-50%);padding:10px 16px;background:#c0f88e;color:#131a12;box-shadow:0 4px 24px #0004;font-size:14px;border-radius:8px;font-weight:500}
+#shareUrl{box-sizing:border-box;width:100%;background:#111419;margin-top:16px;padding:10px;border:1px solid var(--line);border-radius:8px;font:12px var(--mono);color:var(--lime);cursor:text}
+#writes{padding:18px 20px}
+#writes .workload{margin:15px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#writes .field,.fields .field,.input-wrap,.workload select{min-width:0}
+#writes td,#writes th{font-family:inherit;font-size:13px}
+#writes td:not(:first-child),#writes th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#writes .active td{color:var(--lime)}
+#writeSummary{font-size:13px;color:#d4d9e4;margin-top:14px}
+#writes details{margin-top:10px;color:var(--muted)}
+#pin:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+@media(min-width:861px) and (max-width:1100px){
+ .route{gap:10px}.node+.node:before{width:10px;left:-11px}.node{padding:8px}
+ .node strong{font-size:12px}
+ .tabs{padding-inline:12px}.tabs button svg{display:none}
+ .metric{padding:10px 9px}.metric span{font-size:12px}
+ .tabgroup{gap:12px}.match{font-size:11px}
+ #pipeline{padding:12px}
+ .layout{grid-template-columns:297px minmax(0,1fr)}
+ .workload select{font-size:12px;padding-inline:7px 25px}
+}
+@media(max-width:860px){
+ #edit{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:10px 15px;width:100%;color:#c4cad5;font-size:12px;background:#11151a}
+ #edit[aria-expanded=true] svg{transform:rotate(180deg)}
+ #edit[aria-expanded=false]+#settings{display:none}
+ .dataOptions .fields{grid-template-columns:1fr 1fr}
+ #bars{grid-column:1/-1}
+ .coaching{flex-wrap:wrap;gap:10px;margin-bottom:12px}
+ .coaching h2{font-size:16px}
+ .coaching .flex{margin-left:auto}
+ .dataOptions summary{padding:12px 15px}
+ #code:not([open]) #copy{display:flex}
+ .topline{min-height:42px;padding:4px 15px}
+ .layout{gap:12px}
+ #code .codehead{min-height:36px;padding:3px 12px 3px 15px}
+ #advanced .fields{padding:0 15px 14px}
+ #summaryLine{line-height:1.5}
+ .panel{border-radius:12px}
+}
+@media(max-width:580px){
+ .coaching{padding:12px 14px}
+ #guideStart svg{display:none}
+ .presets{gap:4px}
+ .presets button{font-size:11.5px;padding:7px 6px}
+ .mast{margin-top:16px;margin-bottom:12px}
+ .mast p{font-size:12px}
+ .brand{font-size:15px;gap:5px}
+ .nav{gap:0}
+ .nav .action{padding-inline:4px;min-height:33px}
+ .nav .lang{margin-left:3px}
+ .lang button{padding:0 6px}
+ .mast h1{font-size:24px}
+ .score{padding:14px}
+ #outcome{font-size:13px}
+ .trio{gap:5px;margin-top:10px}
+ .metric{padding:9px 7px;align-content:start}
+ .metric b{font-size:23px}
+ .metric span{font-size:11px;letter-spacing:-.02em;gap:3px}
+ .metric small{font-size:10.5px}
+ .metric[aria-pressed=true] span:after{display:none}
+ #pin{padding:4px 7px}
+ #compareCaption,#compareText{font-size:11.5px}
+ .cards{gap:7px}
+ .card{padding:9px}
+ .card h3{font-size:12px}
+ .legend{flex-direction:column;align-items:flex-start}
+ #pipeline{padding:12px}
+ .route{gap:10px}.node+.node:before{width:10px;left:-11px}
+ .route.extended{display:flex;flex-direction:column;gap:9px}
+ .extended .node{display:flex;align-items:center;gap:6px;justify-content:space-between}
+ .extended .node+.node:before{left:18px;top:-10px;width:0;height:10px;border-top:0;border-left:1px solid #606a77}
+ .extended .node+.node:after{top:-8px;left:16px;transform:rotate(135deg)}
+ .node{padding:8px 6px}
+ .tabs{flex-wrap:wrap;gap:3px;padding-inline:11px}
+ .tabs button svg{display:none}
+ .tabgroup{gap:10px}.match{font-size:10px}.tabs button{font-size:12px}
+ .tabs #count{font-size:10px;padding-inline:4px}
+ .dataOptions .fields{grid-template-columns:1fr}
+ #writes{padding:12px}#writes .workload{gap:9px;grid-template-columns:1fr 1fr}
+ .workload .field:last-child{grid-column:1/-1}
+ #writes td,#writes th{font-size:11.5px}
+ .lookup .map{gap:2px}
+ #sqlTip{padding:6px 15px 0}
+}
+@media(max-width:389px){
+ .presets button{font-size:11px;padding:7px 5px}
+ .mast #subtitle{font-size:11.5px}
+ .nav .lang{margin-left:1px}
+ .metric{padding:8px 4px}.metric span{font-size:10.5px}
+ .trio{gap:4px}.score{padding:11px}
+ #guideStart{order:1}
+ .tabs #count{display:none}
+ .nav .action{padding:4px 3px}.lang button{padding:0 5px}
+ .brand{font-size:14px;gap:3px}
+}
+@media(max-width:350px){
+ .presets{display:grid;width:100%;grid-template-columns:1fr 1fr}
+ .metric span,.metric small{font-size:10px}
+ .metric{padding-inline:4px}
+ #outcome{font-size:12px}
+ #tabs{padding-block:8px}
+ .tabs{gap:6px;padding-block:5px}
+}
+.card.uncovered{--tone:var(--amber)}
+.match.error{color:#ff9c93}
+
+.plan-count{display:none}
+
 </style>
 </head>
 <body>
@@ -183,24 +354,33 @@ dialog .action{padding:6px 8px}
 <header><div class="frame between">
   <div class="brand flex"><svg aria-hidden="true" class="logo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 4h15v5H2zm0 9h23v5H2zm0 9h16v5H2zM21 4h9v5h-9zm0 18h9v5h-9z"/></svg>SQL Query Visualiser<span class="badge">NC-s / DATA LAB</span></div>
   <div class="nav flex"><span class="status flex" data-zh="本機模擬">Local simulation</span>
+   <button class="action text" id="share" data-tip="Copy scenario link|複製情境連結"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span data-zh="複製連結">Copy link</span></button>
    <button class="action text" id="notes" data-tip="How it works|模型說明"><svg aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
    <div class="lang flex" aria-label="Language / 語言" role="group"><button id="en" aria-pressed="true" lang="en">EN</button><button id="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
   </div>
 </div></header>
 <main class="frame">
   <section class="mast between">
-    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p data-zh="用同一條查詢，看看索引如何改變讀取 32,768 筆模擬訂單的方式。">See how an index changes the way a query reads 32,768 synthetic orders.</p></div>
+    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p id="subtitle"></p></div>
     <div class="presets flex">
-      <span class="tag" data-zh="情境">Presets</span>
-      <button data-preset="0" class="action" data-zh="精準搜尋">Targeted seek</button>
-      <button data-preset="1" class="action" data-zh="缺少首個鍵值">Missing prefix</button>
-      <button data-preset="2" class="action" data-zh="回表成本">Lookup cost</button>
+      <button id="guideStart" class="action"><svg aria-hidden="true"><path d="m6 4 13 8-13 8Z" transform="scale(.68)"/></svg><span id="guideLabel"></span></button>
+      <button data-preset="seek" class="action" data-zh="精準搜尋">Targeted seek</button>
+      <button data-preset="prefix" class="action" data-zh="缺少首個鍵值">Missing prefix</button>
+      <button data-preset="lookup" class="action" data-zh="回表成本">Lookup cost</button>
+    </div>
+  </section>
+  <section class="panel coaching" hidden id="guide">
+    <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
+    <div class="flex">
+      <button class="action" id="previousStep" data-zh="上一步">Back</button>
+      <button class="action" id="nextStep"></button>
     </div>
   </section>
   <div class="layout">
     <section class="builder panel">
       <div class="topline between"><h2 class="flex"><svg aria-hidden="true"><use href="#tune"/></svg><span data-zh="查詢設定">Query builder</span></h2><button class="action text" id="reset"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重設">Reset</span></button></div>
-      <div class="fields">
+      <button class="accordion" aria-controls="settings" id="edit" aria-expanded="false"><span id="summaryLine"></span><svg aria-hidden="true"><use href="#v"/></svg></button>
+      <div id="settings"><div class="fields">
         <div class="field">
           <label for="branch" data-zh="分店">Branch</label>
           <div class="input-wrap"><select id="branch"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
@@ -225,30 +405,57 @@ dialog .action{padding:6px 8px}
           <p class="help" data-zh="在索引中包含其餘欄位，避免回表讀取訂單。">Include the remaining columns to avoid fetching rows from the table.</p>
         </div>
       </div>
+      <details class="dataOptions" id="advanced">
+        <summary><span data-zh="模擬資料">Dataset</span><span class="mono" id="sampleText"></span></summary>
+        <div class="fields">
+          <div class="field"><label for="size" data-zh="訂單數量">Order count</label>
+            <div class="input-wrap"><select id="size"><option value="8192">8,192</option><option value="32768">32,768</option><option value="65536">65,536</option></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+          </div>
+          <div class="field"><label for="skew" data-zh="分店訂單分布">Branch distribution</label>
+            <div class="input-wrap"><select id="skew">
+              <option value="retail" data-zh="一般零售 · 旺角約佔 24%">Retail · 24% in Mong Kok</option>
+              <option value="even" data-zh="六店平均">Uniform across six branches</option>
+              <option value="busy" data-zh="旺角繁忙 · 約佔 70%">Skewed · 70% in Mong Kok</option>
+            </select><svg aria-hidden="true"><use href="#v"/></svg></div>
+          </div>
+          <div id="bars"></div>
+        </div>
+      </details>
+      </div>
       <section class="code" id="code">
         <div class="codehead">
-          <button class="flex mono" id="showSQL" aria-expanded="true" aria-controls="sql"><svg aria-hidden="true"><use href="#file"/></svg>query.sql<svg aria-hidden="true" id="arrow"><use href="#v"/></svg></button>
-          <button class="action text" id="copy"><svg aria-hidden="true"><use href="#layers"/></svg><span id="copyText" data-zh="複製 SQL">Copy SQL</span></button>
+          <button class="flex mono" id="showSQL" aria-expanded="true" aria-controls="sql"><svg aria-hidden="true"><use href="#file"/></svg>SQL Server<svg aria-hidden="true" id="arrow"><use href="#v"/></svg></button>
+          <button class="action text" id="copy"><svg aria-hidden="true"><use href="#layers"/></svg><span id="copyText" data-zh="複製測試批次">Copy batch</span></button>
         </div>
         <pre id="sql" dir="ltr"></pre>
+        <p class="help" id="sqlTip" data-zh="以上為目前索引與查詢。複製完整批次，在新 SQL Server 連線建立暫存資料並驗證四個方案。">Preview of the chosen index and query. Copy the full batch to seed temporary data and check four plans in a fresh SQL Server session.</p>
         <textarea hidden id="copybuffer" readonly aria-label="SQL"></textarea>
       </section>
     </section>
     <div class="right">
      <section class="panel score">
       <div class="between heading">
-       <div><h2 class="eyebrow" data-zh="模擬讀取頁數">Simulated page reads</h2>
+       <div><h2 class="eyebrow" data-zh="模擬觸及的不同頁數">Distinct pages touched · simulation</h2>
         <div class="summary" aria-live="polite" aria-atomic="true"><b id="score"></b><span id="outcome"></span></div>
        </div>
        <button class="action" id="replay" data-tip="Replay page access|重播讀取順序"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重播">Replay</span></button>
       </div>
-      <div id="visual">
+      <div class="trio" aria-live="polite">
+        <div class="metric base"><span data-zh="全表掃描">Table scan</span><b id="scanCost"></b><small id="scanCount"></small></div>
+        <button class="metric" id="wide" data-tip="Inspect the covering index|檢視覆蓋索引"><span data-zh="覆蓋索引">Covering</span><b id="wideCost"></b><small id="wideCount"></small></button>
+        <button class="metric" id="narrow" data-tip="Inspect the non-covering index|檢視非覆蓋索引"><span data-zh="非覆蓋索引">Non-covering</span><b id="narrowCost"></b><small id="narrowCount"></small></button>
+       </div>
+       <div class="between comparison">
+        <div><span id="compareCaption"></span><div id="compareText" class="help"></div></div>
+        <button class="action" id="pin"></button>
+       </div>
+       <div id="visual">
        <div class="cards">
         <article class="card">
           <h3 class="flex"><svg aria-hidden="true"><use href="#scanIcon"/></svg><span data-zh="全表掃描">Table scan</span></h3>
-          <div class="plan-count flex"><b>256</b><span data-zh="頁">pages</span></div>
+          <div class="plan-count flex"><b id="scanPages"></b><span data-zh="頁">pages</span></div>
           <div id="fullMap" class="map" role="img" tabindex="0"></div>
-          <div class="legend"><span data-zh="資料頁">Table pages</span><span class="mono">256 / 256</span></div>
+          <div class="legend"><span data-zh="資料頁">Table pages</span><span class="mono" id="fullCount"></span></div>
         </article>
         <article class="card seek">
           <h3 class="flex"><svg aria-hidden="true"><use href="#seekIcon"/></svg><span id="name"></span></h3>
@@ -271,12 +478,34 @@ dialog .action{padding:6px 8px}
      <section class="panel">
        <div class="tabs between">
         <div class="tabgroup flex">
-          <button aria-pressed="true" id="planBtn" aria-controls="pipeline"><svg aria-hidden="true"><use href="#flow"/></svg><span data-zh="執行計劃">Execution plan</span></button>
+          <button aria-pressed="true" id="planBtn" aria-controls="pipeline"><svg aria-hidden="true"><use href="#flow"/></svg><span data-zh="執行計劃">Plan</span></button>
           <button aria-pressed="false" id="resultsBtn" aria-controls="results"><svg aria-hidden="true"><use href="#table"/></svg><span data-zh="查詢結果">Results</span><span id="count"></span></button>
+          <button aria-pressed="false" id="writeBtn" aria-controls="writes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-7m8 7V4m8 16V9"/></svg><span data-zh="寫入成本">Write cost</span></button>
         </div>
         <div class="match flex" id="match"><svg aria-hidden="true"><use href="#tick"/></svg><span id="confirmed"></span></div>
        </div>
        <div id="pipeline"><div class="route" id="scanRoute"></div><div class="route index" id="seekRoute"></div></div>
+       <section id="writes" hidden>
+         <h2 data-zh="維護索引的代價">Index maintenance</h2>
+         <p class="help" data-zh="改變寫入工作量，比較維護索引時修改的項目數。讀取方案只會使用所選的主索引。">Vary the write workload to compare index maintenance. Only the selected design is used in the read comparison.</p>
+         <div class="workload">
+           <div class="field"><label for="operation" data-zh="操作">Operation</label><div class="input-wrap"><select id="operation">
+              <option value="insert" data-zh="新增訂單">Insert</option>
+              <option value="delete" data-zh="刪除訂單">Delete</option>
+              <option value="amount" data-zh="更新金額">Update total</option>
+              <option value="branch" data-zh="更改分店">Change branch</option>
+           </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+           <div class="field"><label for="batch" data-zh="影響筆數">Rows affected</label><div class="input-wrap"><select id="batch"><option>1</option><option>100</option><option value="1000">1,000</option></select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+           <div class="field"><label for="extras" data-zh="額外索引">Other indexes</label><div class="input-wrap"><select id="extras">
+              <option value="0" data-zh="無">None</option><option value="1" data-zh="+ 分店">+ Branch</option><option value="2" data-zh="+ 分店、金額">+ Branch &amp; total</option>
+           </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+         </div>
+         <table><thead><tr><th data-zh="設計">Design</th><th data-zh="項目變動">Entry edits</th><th data-zh="欄位位元組">Field bytes</th></tr></thead><tbody id="costTable"></tbody></table>
+         <p id="writeSummary"></p>
+         <details><summary data-zh="計算假設">Counting assumptions</summary>
+           <p class="help" data-zh="每個鍵值或包含欄位以 4 位元組計算。每次新增或刪除計一次項目變動，修改索引鍵計兩次，僅修改包含欄位計一次。每次按整個索引項目的欄位計算。額外兩個獨立索引分別只含分店、金額，亦可與所選設計重複。未計入列位置、頁面分割、鎖定、日誌或資料表本身寫入量。">Each integer field counts as four bytes. An insert or delete edits one entry. Changing a key edits two. Changing an included field edits one. Each edit counts all fields in the entry. Extra indexes are independent key-only copies on branch and amount, even if redundant. Row locators, page splits, locks, logging and table writes are excluded.</p>
+         </details>
+       </section>
        <div id="results" hidden>
          <table aria-labelledby="resultsBtn"><thead><tr><th>order_id</th><th>branch_id</th><th>total_hkd</th></tr></thead><tbody id="rows"></tbody></table>
          <div class="between pager"><span id="range" class="tag"></span><div class="flex"><button class="action" id="prev" data-tip="Previous page|上一頁"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="action" id="next" data-tip="Next page|下一頁"><svg aria-hidden="true"><use href="#arr"/></svg></button></div></div>
@@ -288,14 +517,311 @@ dialog .action{padding:6px 8px}
 </main>
 <dialog id="model" aria-labelledby="modelTitle">
  <div class="between"><h2 id="modelTitle" data-zh="如何解讀模型">How it works</h2><button class="action" id="close" data-tip="Close|關閉"><svg aria-hidden="true"><use href="#x"/></svg></button></div>
- <p data-zh="每次查詢都使用相同的 32,768 筆虛構訂單。JavaScript 會分別執行全表掃描和排序索引搜尋，逐一比對傳回的訂單編號。">The browser builds the same 32,768 fictional orders on every visit. JavaScript runs both a full scan and a sorted index path, then compares the exact order IDs returned.</p>
- <p data-zh="資料表和索引各有 256 頁，每頁放 128 筆。每種方案從空快取開始，每個不同的頁面只計算一次。索引方案的總頁數包括二分搜尋、順序讀取及回表所需的頁面。">The table and the index each hold 256 pages of 128 entries. Each plan starts with an empty cache. The total counts each distinct page once, including binary search probes, range reads and table lookups.</p>
+ <p data-zh="每次模擬都按相同種子建立訂單。三個方案各自執行同一查詢，逐一比對傳回的訂單編號。">Seeded synthetic orders make each comparison reproducible. The scan and two index paths must return the exact same order IDs.</p>
+ <p data-zh="資料頁和索引頁每頁均有 128 筆。每個方案每一頁只計一次，包括二分搜尋和邊界探查。數字只代表不同頁數，並非 SQL Server 的邏輯讀取次數或耗時。">Each page holds 128 entries. A page counts once per plan, even after repeated lookups. Probes and boundary checks count too. These distinct page counts are simulated and differ from SQL Server logical reads and elapsed time.</p>
+ <p data-zh="按其中一個索引可切換至該方案。固定設計後，模型會用最新的資料和篩選條件重新執行該設計作對照。">Select either index to inspect its plan. Pin a design to re-run it alongside your next design on the current dataset and filters.</p>
  <p data-zh="索引按鍵值排序。查詢可以先用第一個鍵定位，並在遇到範圍條件前繼續利用後續鍵。其他條件逐筆檢查。未覆蓋的索引只保存鍵值和記錄位置。">The leftmost key determines where a seek can start. An equality prefix can extend to the next key. After a range predicate the model checks remaining conditions per entry. Non-covering indexes store only keys and row locations.</p>
  <p data-zh="結果預覽按訂單編號排列。排序和建立索引的成本未計入。到達查詢範圍末端的額外檢查及二分搜尋會計入讀取頁數，但不計入候選筆數。">Results are shown in order ID order for inspection. Display sorting and index construction are excluded. Search probes and end-of-range checks count toward page reads but not candidate rows.</p>
  <p data-zh="SQL 僅為 T-SQL 範例，假設訂單資料表沒有叢集索引。模型不包含 B 樹層級、欄寬、查詢最佳化器或耗時估算。">The generated T-SQL illustrates a heap table. The model omits tree levels, column widths, optimiser decisions and timing estimates. A real database may choose another plan.</p>
 </dialog>
 <div id="hint" hidden role="status"></div>
+<dialog id="shareBox" aria-labelledby="shareTitle">
+ <div class="between"><h2 id="shareTitle" data-zh="分享情境">Share scenario</h2><button class="action" id="dismiss" data-tip="Close|關閉"><svg aria-hidden="true"><use href="#x"/></svg></button></div>
+ <p id="shareHint"></p><input id="shareUrl" readonly aria-labelledby="shareTitle">
+</dialog>
+<div id="toast" hidden role="status"></div>
 <script>
+'use strict';
+const QueryScenarios = (() => {
+  const defaults = {
+    branch:2, min:500, key:'bt', cover:true, size:32768, skew:'retail',
+    operation:'insert', batch:100, extras:0
+  };
+  const profiles = {
+    retail:[30,54,71,85,95],
+    even:[1,2,3,4,5],
+    busy:[10,80,87,93,97]
+  };
+  // Both T-SQL and JS use the same integer thresholds and denominator.
+  const denominator = skew => skew==='even' ? 6 : 100;
+  const keys = { b:'branch_id', t:'total_hkd' };
+  const presets = {
+    seek:{},
+    prefix:{ branch:0, min:800 },
+    lookup:{ cover:false },
+    filter:{ key:'b', cover:false },
+    reversed:{ key:'tb' },
+    writes:{ operation:'amount', extras:2, batch:1000 }
+  };
+  const steps = [
+    ['filter','Find the missing filter','找出漏掉的篩選',
+     'The index can locate a branch. It must fetch each order to check the amount. Follow the rows removed after lookup.',
+     '索引只能找到分店，每筆訂單都要回表核對金額。留意回表後剔除的筆數。'],
+    ['lookup','Narrow the range','縮小搜尋範圍',
+     'Adding total_hkd to the key removes unnecessary lookups. The plan still needs the heap to read order_id.',
+     '把 total_hkd 加入索引鍵可減少回表次數，但仍需讀取資料頁才能取得 order_id。'],
+    ['seek','Cover the result','覆蓋查詢欄位',
+     'Including order_id eliminates the remaining lookups. Compare the three page totals for exactly the same orders.',
+     '索引包含 order_id 後便無須回表。比較三種方案傳回相同訂單時觸及的頁數。'],
+    ['reversed','Swap the key order','交換鍵值次序',
+     'Starting with an amount range makes the model inspect other branches. Compare the same query with branch_id first.',
+     '金額範圍放在首位時，模型也要檢查其他分店。可跟分店鍵放在首位的方案比較。'],
+    ['writes','Check the write budget','衡量寫入成本',
+     'The best read path has a write cost. Inspect 1,000 changes to the amount, then remove the two extra indexes.',
+     '讀取較少頁數也有寫入代價。查看更改 1,000 筆金額時的成本，再移除兩個額外索引。']
+  ];
+  const sizes = [8192,32768,65536];
+  const modes = ['insert','delete','amount','branch'];
+  const choices = {
+    branch:[0,1,2,3,4,5,6], min:Array.from({length:101},(_,i)=>i*10),
+    key:['bt','tb','b','t'], cover:[false,true], size:sizes, skew:Object.keys(profiles),
+    operation:modes, batch:[1,100,1000], extras:[0,1,2]
+  };
+  const make = name => ({...defaults,...(Object.hasOwn(presets,name)?presets[name]:{})});
+  function parse(search){
+    const p = new URLSearchParams(search);
+    const step = Number(p.get('step')) - 1;
+    const guide = Number.isInteger(step) && step>=0 && step<steps.length ? step : -1;
+    const lang = ['zh','zh-Hant'].includes(p.get('lang')) ? 'zh-Hant':'en';
+    if (guide>=0) return {lang, guide, state:make(steps[guide][0])};
+    const state=make(p.get('scenario'));
+    for (const [k,opts] of Object.entries(choices)){
+      const v=opts.find(v=>String(v)===p.get(k));
+      if(v!==undefined) state[k]=v;
+    }
+    return {lang,guide,state};
+  }
+  function nameFor(state) {
+    return Object.keys(presets).find(name=>{
+      const candidate=make(name);
+      return Object.keys(choices).every(k=>candidate[k]===state[k]);
+    }) || 'custom';
+  }
+  function toSearch(state,lang,guide=-1) {
+    const scenario=nameFor(state);
+    const p=new URLSearchParams({lang, scenario});
+    if (guide>=0) p.set('step',String(guide+1));
+    else if (scenario==='custom') {
+      for (const k of Object.keys(choices)) if(state[k]!==defaults[k]) p.set(k,state[k]);
+    }
+    return '?'+p.toString();
+  }
+  return {make,parse,profiles,denominator,steps,nameFor,toSearch,keys,choices};
+})();
+if(typeof module!=='undefined') module.exports=QueryScenarios;
+
+'use strict';
+const QueryEngine = ((cfg) => {
+  const capacity=128;
+  function generate(n,skew){
+    let seed=20261225;
+    const next=()=>seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const thresholds=cfg.profiles[skew],den=cfg.denominator(skew),scale=4294967296;
+    return Array.from({length:n},(_,i)=>{
+      const value=next()*den;
+      let b=1;
+      for (const edge of thresholds) if(value>=edge*scale) b++;
+      return {id:100001+i,b,t:1+Math.floor(next()*999/scale)};
+    });
+  }
+
+  // A heap and its sorted indexes are reused across predicate changes only.
+  function dataset(n,skew){
+    const heap=generate(n,skew), indexes=new Map();
+    const counts=Array(7).fill(0);
+    for(const row of heap) counts[row.b]++;
+    const pages=n/capacity;
+    const full=new Map(Array.from({length:pages},(_,i)=>[i,'hit']));
+    function indexFor(key,cover){
+      const name=key+Number(cover);
+      if (!indexes.has(name)){
+        const index=heap.map((row,pos)=>{
+          const e={pos};
+          if(cover) Object.assign(e,row);
+          else for(const k of key) e[k]=row[k];
+          return e;
+        });
+        index.sort((a,b)=>a[key[0]]-b[key[0]] ||
+          (key.length>1 ? a[key[1]]-b[key[1]] : 0) || a.pos-b.pos);
+        indexes.set(name,index);
+      }
+      return indexes.get(name);
+    }
+    function indexPath({branch,min,key},cover,rows){
+      const expected=new Set(rows.map(row=>row.id));
+      const index=indexFor(key,cover);
+      const reads=new Map(),extra=new Map();
+      const seekBranch=key[0]==='b' && branch>0;
+      const seekTotal=key[0]==='t' && min>0;
+      const seek=seekBranch || seekTotal;
+      let start=0,end=n;
+      // A leading equality can extend to the next key. A range ends the prefix.
+      if(seek){
+        while(start<end){
+          const mid=(start+end)>>>1;
+          reads.set(Math.floor(mid/capacity),'probe');
+          const e=index[mid];
+          const before=seekTotal ? e.t<min :
+            e.b<branch || (e.b===branch && key==='bt' && e.t<min);
+          if(before) start=mid+1;
+          else end=mid;
+        }
+      }
+      let candidates=0,lookups=0,returned=0,same=true,preFiltered=0,postFiltered=0;
+      for(let i=start;i<n;i++){
+        const e=index[i], page=Math.floor(i/capacity);
+        if(seekBranch && e.b!==branch){
+          if(!reads.has(page)) reads.set(page,'probe');
+          break;
+        }
+        reads.set(page,'hit');
+        candidates++;
+        if((branch && e.b!==undefined && e.b!==branch) || (e.t!==undefined && e.t<min)){
+          preFiltered++;
+          continue;
+        }
+        let row=e;
+        if(!cover){
+          extra.set(Math.floor(e.pos/capacity),'hit');
+          lookups++;
+          row=heap[e.pos];
+        }
+        if((branch && row.b!==branch) || row.t<min){
+          postFiltered++;
+          continue;
+        }
+        if(!expected.delete(row.id)) same=false;
+        returned++;
+      }
+      return {reads,extra,seek,candidates,lookups,returned,preFiltered,postFiltered,
+        same:same && !expected.size,cost:reads.size+extra.size,cover};
+    }
+    function compare(query,pin=null){
+      const rows=heap.filter(r=>(!query.branch || r.b===query.branch) && r.t>=query.min);
+      const covered=indexPath(query,true,rows), narrow=indexPath(query,false,rows);
+      const before=pin ? indexPath({...query,key:pin.key},pin.cover,rows) : null;
+      return {rows,full,pages,covered,narrow,active:query.cover?covered:narrow,before,
+        same:covered.same && narrow.same && (!before || before.same)};
+    }
+    return {compare,n,skew,counts};
+  }
+
+  // A key change counts as removing an old entry and inserting a new one.
+  // This counts logical leaf mutations only. Each int payload field contributes 4 bytes.
+  function writes(state,cover=state.cover){
+    const {key,batch,operation,extras}=state;
+    const column={amount:'t',branch:'b'}[operation];
+    function count(k,included){
+      const changes=!column?1:k.includes(column)?2:included?1:0;
+      const entries=batch*changes;
+      return {entries,bytes:entries*4*(included?3:k.length)};
+    }
+    const components=[count(key,cover)];
+    if(extras>=1) components.push(count('b',false));
+    if(extras>=2) components.push(count('t',false));
+    return {rows:batch,entries:components.reduce((a,b)=>a+b.entries,0),
+      bytes:components.reduce((a,b)=>a+b.bytes,0),components};
+  }
+  return {dataset,generate,writes,capacity};
+})(typeof module==='undefined'?QueryScenarios:require('./scenarios.js'));
+if(typeof module!=='undefined') module.exports=QueryEngine;
+
+'use strict';
+const QuerySql = ((cfg) => {
+  // Only allow-listed UI values can enter a batch. Never interpolate URL text.
+  function build(state,expected){
+    for(const [key,opts] of Object.entries(cfg.choices)){
+      if(!opts.includes(state[key])) throw new RangeError('Invalid setting: '+key);
+    }
+    if(!Number.isInteger(expected) || expected<0 || expected>state.size) throw new RangeError('Invalid count');
+    const {branch,min,key,skew,size,cover}=state;
+    const cols='order_id, branch_id, total_hkd';
+    const table='#NcsQueryLabOrders';
+    const conditions=[];
+    if(branch) conditions.push('branch_id = '+branch);
+    if(min) conditions.push('total_hkd >= '+min);
+    const where=conditions.length?'\nWHERE '+conditions.join('\n  AND '):'';
+    const keyFields=[...key].map(k=>cfg.keys[k]).join(', ');
+    const included=['order_id',...Object.keys(cfg.keys).filter(k=>!key.includes(k)).map(k=>cfg.keys[k])].join(', ');
+    const ddl=(wide)=>'CREATE NONCLUSTERED INDEX '+(wide?'ix_covered':'ix_keys')+'\nON '+table+' ('+keyFields+')'+(wide?'\nINCLUDE ('+included+')':'')+';';
+    const select=hint=>'SELECT '+cols+'\nFROM '+table+(hint?' WITH (INDEX('+hint+'))':'')+where+'\nOPTION (RECOMPILE);';
+    const preview=ddl(cover)+'\n\n'+select(cover?'ix_covered':'ix_keys');
+    const spec='(order_id int NOT NULL, branch_id int NOT NULL, total_hkd int NOT NULL)';
+    const branches=cfg.profiles[skew].map((limit,i)=>'      WHEN @draw < '+limit+' * @scale THEN '+(i+1)).join('\n');
+    const run=(target,hint,label)=>[
+      "PRINT '"+label+"';",
+      'SET STATISTICS IO ON;',
+      'INSERT INTO @'+target,
+      select(hint),
+      'SET STATISTICS IO OFF;'
+    ].join('\n');
+    const verify=['narrow','covered','automatic'].map(target=>
+      'IF (SELECT COUNT(*) FROM @'+target+') <> @expected\n   OR EXISTS (SELECT * FROM @baseline EXCEPT SELECT * FROM @'+target+')\n   OR EXISTS (SELECT * FROM @'+target+' EXCEPT SELECT * FROM @baseline)\n   THROW 51002, \'Unexpected results in '+target+' plan.\', 1;').join('\n');
+    const batch=[
+      '-- SQL Query Visualiser | SQL Server 2016+ | Run the entire batch in a fresh session.',
+      '-- Uses a local temporary heap and table variables only. No permanent objects.',
+      '-- The Messages pane reports actual IO. Enable the actual plan in SSMS before execution.',
+      '-- Browser counts model distinct fixed-capacity pages. Do not expect equal IO figures.',
+      '-- Each measured query writes to a separate table variable for result comparison.',
+      '-- Read the statistics for #NcsQueryLabOrders. Index builds are outside the measured statements.',
+      '-- Rows: '+size+' | Profile: '+skew+' | Focus: '+(cover?'covering':'key-only')+' index.',
+      '',
+      "IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL",
+      "   THROW 51000, 'Temporary name in use. Start a new session.', 1;",
+      'DECLARE @hadNoCount int = @@OPTIONS & 512;',
+      'SET NOCOUNT ON;',
+      'DECLARE @expected int = '+expected+', @n int = '+size+', @i int = 0;',
+      'DECLARE @scale bigint = 4294967296, @seed bigint = 20261225, @draw bigint;',
+      'DECLARE @baseline TABLE '+spec+';',
+      'DECLARE @narrow TABLE '+spec+';',
+      'DECLARE @covered TABLE '+spec+';',
+      'DECLARE @automatic TABLE '+spec+';',
+      '',
+      'BEGIN TRY',
+      'CREATE TABLE '+table+' '+spec+';',
+      '-- Use the same two integer draws per order as the offline model.',
+      'WHILE @i < @n',
+      'BEGIN',
+      '    SET @seed = (1664525 * @seed + 1013904223) % @scale;',
+      '    SET @draw = @seed * '+cfg.denominator(skew)+';',
+      '    SET @seed = (1664525 * @seed + 1013904223) % @scale;',
+      '    INSERT INTO '+table+' ('+cols+')',
+      '    VALUES (100001 + @i, CASE',
+      branches,
+      '      ELSE 6 END, 1 + (@seed * 999 / @scale));',
+      '    SET @i = @i + 1;',
+      'END;',
+      '',
+      run('baseline',null,'1. Before indexing | heap'),
+      "IF (SELECT COUNT(*) FROM @baseline) <> @expected THROW 51001, 'Unexpected reference count.', 1;",
+      '',
+      ddl(false),
+      run('narrow','ix_keys','2. Key-only index | forced for comparison'),
+      '',
+      ddl(true),
+      run('covered','ix_covered','3. Covering index | forced for comparison'),
+      '',
+      run('automatic',null,'4. After indexing | optimiser choice'),
+      '',
+      verify,
+      "SELECT @n AS source_rows, @expected AS matching_orders, 'All four result sets agree' AS verification;",
+      'DROP TABLE '+table+';',
+      'IF @hadNoCount = 0 SET NOCOUNT OFF;',
+      'END TRY',
+      'BEGIN CATCH',
+      '    SET STATISTICS IO OFF;',
+      "    IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL DROP TABLE "+table+';',
+      '    IF @hadNoCount = 0 SET NOCOUNT OFF;',
+      '    THROW;',
+      'END CATCH;',
+      ''
+    ].join('\n');
+    return {preview,batch};
+  }
+  return {build};
+})(typeof module==='undefined'?QueryScenarios:require('./scenarios.js'));
+if(typeof module!=='undefined') module.exports=QuerySql;
+
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -308,112 +834,69 @@ const cities = [
   ['All branches','全部分店'],['Central','中環'],['Mong Kok','旺角'],['Kwun Tong','觀塘'],
   ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
 ];
-const presets = [[2,500,'bt',true], [0,800,'bt',true], [2,500,'bt',false]];
-const keys = {b:'branch_id', t:'total_hkd'};
 
-// Deterministic heap with nonuniform branch sizes. Locations are offsets into heap.
-const size = 128, pages = 256, N = size * pages;
-let seed = 20261225;
-function random() {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  return seed / 4294967296;
+const cfg=QueryScenarios;
+const start=cfg.parse(location.search);
+let state=start.state,guide=start.guide,pin=null;
+let source,pages,sqlText,copyTimer,toastTimer;
+const compact=matchMedia('(max-width:860px)');
+function scenarioSearch(){
+  const search=new URLSearchParams(cfg.toSearch(state,zh?'zh-Hant':'en',guide));
+  if(!$('writes').hidden) search.set('view','writes');
+  else if(!$('results').hidden) search.set('view','results');
+  else if(cfg.nameFor(state)==='writes' || guide===cfg.steps.length-1) search.set('view','pipeline');
+  if(pin && guide<0) search.set('pin',pin.key+(pin.cover?'+':'-'));
+  return '?'+search.toString();
 }
-const heap = Array.from({length:N}, (_, i) => {
-  const x = random() * 100;
-  return {id:100001+i, b:1+[30,54,71,85,95].filter(p=>x>=p).length, t:1+Math.floor(random()*999)};
-});
-const indexes = new Map();
-function indexFor(key, cover) {
-  const name = key + Number(cover);
-  if (!indexes.has(name)) {
-    const entries = heap.map((row, pos) => {
-      const e = {pos};
-      for (const k of key) e[k] = row[k];
-      if (cover) Object.assign(e, row);
-      return e;
-    });
-    entries.sort((a,b) => a[key[0]]-b[key[0]] ||
-      (key.length>1 ? a[key[1]]-b[key[1]] : 0) || a.pos-b.pos);
-    indexes.set(name,entries);
-  }
-  return indexes.get(name);
+const bookmark=new URLSearchParams(location.search).get('pin');
+if(guide<0 && /^(?:bt|tb|b|t)[+-]$/.test(bookmark||'')){
+  pin={key:bookmark.slice(0,-1),cover:bookmark.endsWith('+')};
 }
-function execute(branch, min, key, cover) {
-  const matches = r => (!branch || r.b===branch) && r.t>=min;
-  const rows = [], expected = new Set();
-  for (const row of heap) {
-    if (!matches(row)) continue;
-    rows.push(row);
-    expected.add(row.id);
-  }
-  const index = indexFor(key,cover);
-  const reads = new Map(), extra = new Map();
-  const seekBranch = key[0]==='b' && branch>0;
-  const seekTotal = key[0]==='t' && min>0;
-  const seek = seekBranch || seekTotal;
-  let start = 0, end = N;
-  // A leading equality can be followed by a range. A leading range ends the prefix.
-  if (seek) {
-    while (start<end) {
-      const mid = (start+end) >>> 1;
-      reads.set(Math.floor(mid/size),'probe');
-      const e = index[mid];
-      const isBefore = seekTotal ? e.t<min :
-        e.b<branch || (e.b===branch && key==='bt' && e.t<min);
-      if (isBefore) start = mid+1;
-      else end = mid;
-    }
-  }
-  let candidates = 0, lookups = 0, returned = 0, same = true;
-  for (let i=start; i<N; i++) {
-    const e = index[i];
-    const page = Math.floor(i/size);
-    if (seekBranch && e.b!==branch) {
-      if (!reads.has(page)) reads.set(page,'probe');
-      break;
-    }
-    reads.set(page,'hit');
-    candidates++;
-    if (branch && e.b!==undefined && e.b!==branch) continue;
-    if (e.t!==undefined && e.t<min) continue;
-    let row = e;
-    if (!cover) {
-      extra.set(Math.floor(e.pos/size),'hit');
-      lookups++;
-      row = heap[e.pos];
-    }
-    if (!matches(row)) continue;
-    if (!expected.delete(row.id)) same = false;
-    returned++;
-  }
-  return {rows, reads, extra, seek, candidates, lookups, returned, same:same && !expected.size};
+function permalink(){
+  const url=new URL(location.href);
+  url.search=scenarioSearch();
+  url.hash='';
+  return url;
 }
+function saveURL(){
+  if(!['https:','http:','file:'].includes(location.protocol)) return;
+  try { history.replaceState(null,'',permalink().href); } catch {}
+}
+$('share').onclick=async()=>{
+  const online=['https:','http:'].includes(location.protocol);
+  const value=online ? permalink().href : scenarioSearch();
+  if(online){
+    try{
+      if(!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(value);
+      text('toast',t('Scenario link copied','已複製情境連結'));
+      $('toast').hidden=false;
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>$('toast').hidden=true,2000);
+      return;
+    }catch{}
+  }
+  text('shareHint',online?t('Copy this URL to reopen the same settings.','複製此連結即可重開相同設定。'):
+    t('Offline file. Append this query to the address of a local copy. No private file path is included.',
+      '這是離線檔案。把以下參數加在本機副本的網址末端，即可重開情境。當中不包含私人檔案路徑。'));
+  $('shareUrl').value=value;
+  $('shareBox').showModal();
+  $('shareUrl').select();
+};
+$('dismiss').onclick=()=>$('shareBox').close();
 
-let sqlText = '', copyTimer;
-function sqlFor(branch, min, key, cover) {
-  const predicates = [];
-  if (branch) predicates.push('branch_id = '+branch);
-  if (min) predicates.push('total_hkd >= '+min);
-  const select = ['SELECT order_id, branch_id,','       total_hkd','FROM orders'];
-  if (predicates.length) select.push('WHERE '+predicates.join('\n  AND '));
-  const ddl = ['CREATE INDEX ix_orders','ON orders ('+[...key].map(k=>keys[k]).join(', ')+')'];
-  if (cover) {
-    const cols = ['order_id',...Object.keys(keys).filter(k=>!key.includes(k)).map(k=>keys[k])];
-    ddl.push('INCLUDE ('+cols.join(', ')+')');
-  }
-  return select.join('\n')+';\n\n'+ddl.join('\n')+';';
-}
-function showCode(value) {
-  sqlText = value;
+function showCode({preview,batch}) {
+  sqlText=batch;
+  const value=preview;
   clearTimeout(copyTimer);
   $('copybuffer').hidden = true;
-  text('copyText',t('Copy SQL','複製 SQL'));
+  text('copyText',t('Copy batch','複製測試批次'));
   $('sql').replaceChildren();
   value.split('\n').forEach((line,i)=>{
     const div = document.createElement('span');
     div.className = 'ln';
     div.dataset.no = i+1;
-    const parts = line.split(/\b(SELECT|FROM|WHERE|AND|CREATE|INDEX|ON|INCLUDE|orders|ix_orders|\d+)\b/);
+    const parts = line.split(/\b(SELECT|FROM|WHERE|AND|CREATE|INDEX|ON|INCLUDE|NcsQueryLabOrders|ix_covered|ix_keys|OPTION|RECOMPILE|WITH|NONCLUSTERED|\d+)\b/);
     parts.forEach((part,k)=>{
       if (!(k%2)) return div.append(part);
       const el = document.createElement('span');
@@ -429,8 +912,9 @@ $('copy').onclick = async ()=>{
     await navigator.clipboard.writeText(sqlText);
     text('copyText',t('Copied','已複製'));
     clearTimeout(copyTimer);
-    copyTimer = setTimeout(()=>text('copyText',t('Copy SQL','複製 SQL')),1600);
+    copyTimer = setTimeout(()=>text('copyText',t('Copy batch','複製測試批次')),1600);
   } catch {
+    openSQL(true);
     $('copybuffer').hidden = false;
     $('copybuffer').value = sqlText;
     $('copybuffer').select();
@@ -438,15 +922,21 @@ $('copy').onclick = async ()=>{
   }
 };
 function openSQL(open) {
-  $('sql').hidden = !open;
+  $('sql').hidden = $('sqlTip').hidden = !open;
   $('code').toggleAttribute('open',open);
   $('arrow').style.transform = open ? 'rotate(180deg)' : '';
   $('showSQL').setAttribute('aria-expanded',String(open));
   $('copybuffer').hidden = true;
-  text('copyText',t('Copy SQL','複製 SQL'));
+  text('copyText',t('Copy batch','複製測試批次'));
 }
 $('showSQL').onclick = ()=>openSQL($('sql').hidden);
-openSQL(!matchMedia('(max-width:860px)').matches);
+
+openSQL(!compact.matches);
+$('edit').onclick=()=>{
+  const expand=$('edit').getAttribute('aria-expanded')!=='true';
+  $('edit').setAttribute('aria-expanded',String(expand));
+};
+compact.addEventListener('change',e=>openSQL(!e.matches));
 
 // Each grid preserves the first-visit order for replay.
 let focused, timer;
@@ -469,11 +959,6 @@ function reveal(cell) {
   hint.style.top = (box.top>50 ? box.top-hint.offsetHeight-7 : box.bottom+7)+'px';
 }
 for (const map of document.querySelectorAll('.map')) {
-  for (let i=0;i<pages;i++) {
-    const cell = document.createElement('i');
-    cell.dataset.i = i;
-    map.append(cell);
-  }
   map.onpointerover = e=> { if(e.target.tagName==='I') reveal(e.target); };
   map.onpointerleave = map.onblur = hideHint;
   map.onfocus = ()=>reveal(map.firstChild);
@@ -491,13 +976,21 @@ window.addEventListener('scroll',hideHint);
 window.addEventListener('resize',hideHint);
 function paint(id, label, visits) {
   const map = $(id);
+  if(map.children.length!==pages){
+    map.replaceChildren();
+    for (let i=0;i<pages;i++) {
+      const cell = document.createElement('i');
+      cell.dataset.i = i;
+      map.append(cell);
+    }
+  }
   map.setAttribute('aria-label',label+' · '+visits.size+' / '+pages+t(' pages. Use arrow keys to inspect.',' 頁。請以方向鍵查看。'));
   for (const cell of map.children) cell.className = '';
   let i = 0;
   for (const [page, status] of visits) {
     const el = map.children[page];
     el.className = status;
-    el.style.setProperty('--wait',i++*3+'ms');
+    el.style.setProperty('--wait',i++*Math.min(3,800/pages)+'ms');
   }
 }
 $('replay').onclick = ()=>{
@@ -530,17 +1023,20 @@ function table() {
 }
 $('prev').onclick = ()=>{offset -= limit; table();};
 $('next').onclick = ()=>{offset += limit; table();};
-function tab(showRows) {
-  $('pipeline').hidden = showRows;
-  $('results').hidden = !showRows;
-  pressed($('planBtn'),!showRows);
-  pressed($('resultsBtn'),showRows);
+
+const tabs={pipeline:'planBtn',results:'resultsBtn',writes:'writeBtn'};
+function tab(name){
+  for(const [view,button] of Object.entries(tabs)){
+    $(view).hidden=view!==name;
+    pressed($(button),view===name);
+  }
 }
-$('planBtn').onclick = ()=>tab(false);
-$('resultsBtn').onclick = ()=>tab(true);
+for(const [view,button] of Object.entries(tabs)) $(button).onclick=()=>{tab(view);saveURL();};
 function route(id, nodes) {
   const el = $(id);
   el.replaceChildren();
+  el.classList.toggle('extended',nodes.length>3);
+  el.style.setProperty('--length',nodes.length);
   nodes.forEach(([title,detail],i)=>{
     const node = document.createElement('div');
     node.className = i ? 'node' : 'node first';
@@ -577,83 +1073,213 @@ function explanation(b,min,k,cover,r) {
   return t('Within each branch, orders are sorted by total. The seek skips smaller orders and stops at the next branch.',
     '每間分店的訂單都按金額排列。搜尋可略過金額較小的訂單，在下一間分店前停止。');
 }
-const full = new Map(Array.from({length:pages},(_,i)=>[i,'hit']));
-function render(change=true) {
+
+function drawPipeline(r,rows){
+  const label=n=>num(n)+t(n===1?' row':' rows',' 筆');
+  const filter=n=>[t('Filter','篩選'),num(n)+t(' removed',' 筆剔除')];
+  const output=n=>[t('Result','結果'),label(n)];
+  const name=r.seek?t('Index seek','索引搜尋'):t('Index scan','索引掃描');
+  text('name',name);
+  route('scanRoute',[[t('Table scan','全表掃描'),label(state.size)],filter(state.size-rows),output(rows)]);
+  const nodes=[[name,num(r.candidates)+t(r.candidates===1?' entry':' entries',' 筆候選')]];
+  if(r.cover || r.preFiltered) nodes.push(filter(r.preFiltered));
+  if(!r.cover) nodes.push([t('Row lookups','回表查詢'),label(r.lookups)]);
+  if(r.postFiltered) nodes.push(filter(r.postFiltered));
+  nodes.push(output(r.returned));
+  route('seekRoute',nodes);
+}
+function drawWrites(){
+  const key=QueryEngine.writes(state,false), wide=QueryEngine.writes(state,true);
+  const body=$('costTable');
+  body.replaceChildren();
+  const plans=[
+    [t('Heap only','僅資料表'),0,0,false],
+    [t('Covering','覆蓋索引'),wide.entries,wide.bytes,state.cover],
+    [t('Non-covering','非覆蓋索引'),key.entries,key.bytes,!state.cover]
+  ];
+  for(const [name,count,bytes,active] of plans){
+    const row=body.insertRow();
+    if(active) row.className='active';
+    for(const value of [name,num(count),num(bytes)]) row.insertCell().textContent=value;
+  }
+  const active=state.cover?wide:key;
+  const extras=active.entries-active.components[0].entries;
+  text('writeSummary',t(
+    'Each design changes '+num(state.batch)+' table '+(state.batch===1?'row':'rows')+'. The selected index adds '+num(active.components[0].entries)+' entry edits. Other indexes add '+num(extras)+'.',
+    '每個方案都更改 '+num(state.batch)+' 筆資料。所選索引額外帶來 '+num(active.components[0].entries)+' 次項目變動，其他索引再增加 '+num(extras)+' 次。'));
+}
+function drawComparison(r){
+  const baseline=r.before?.cost ?? pages;
+  const saving=baseline-r.active.cost;
+  text('score',saving ? (100*Math.abs(saving)/baseline).toFixed(1)+'%' : '0%');
+  $('score').classList.toggle('worse',saving<0);
+  const target=r.before?t('pinned design','固定設計'):t('table scan','全表掃描');
+  text('outcome',saving>0?t('fewer pages than '+target,'頁數減幅（相對'+target+'）'):
+    saving<0?t('more pages than '+target,'頁數增幅（相對'+target+'）'):
+    t('same page count as '+target,'與'+target+'觸及相同頁數'));
+  text('scanCost',num(pages));
+  text('wideCost',num(r.covered.cost));
+  text('narrowCost',num(r.narrow.cost));
+  const rowLabel=n=>num(n)+t(n===1?' row':' rows',' 筆訂單');
+  text('scanCount',rowLabel(r.rows.length));
+  text('wideCount',rowLabel(r.covered.returned));
+  text('narrowCount',rowLabel(r.narrow.returned));
+  pressed($('wide'),state.cover);
+  pressed($('narrow'),!state.cover);
+  const describe=plan=>[...plan.key].map(x=>x==='b'?t('branch','分店'):t('total','金額')).join(' + ')+(plan.cover?t(' · covered',' · 覆蓋'):t(' · keys only',' · 僅鍵值'));
+  text('compareCaption',t('Before ','原有 ')+num(baseline)+' → '+t('After ','目前 ')+num(r.active.cost)+t(' pages',' 頁'));
+  text('compareText',pin?t('Pinned: ','固定設計：')+describe(pin):t('Pin a design to compare changes.','固定目前設計，再改動索引作對照。'));
+  text('pin',pin?t('Clear pin','解除固定'):t('Pin design','固定設計'));
+  text('confirmed',r.same?t('Same IDs','編號相同'):t('Mismatch','結果不同'));
+  $('match').querySelector('svg').style.visibility=r.same?'visible':'hidden';
+  $('match').classList.toggle('error',!r.same);
+}
+function drawBars(){
+  const counts=source.counts;
+  $('bars').replaceChildren();
+  cities.slice(1).forEach((name,i)=>{
+    const row=document.createElement('div');
+    const area=document.createElement('span'), track=document.createElement('i'), fill=document.createElement('b');
+    const number=document.createElement('span');
+    area.textContent=t(...name);
+    number.textContent=num(counts[i+1]);
+    number.className='mono';
+    fill.style.width=(100*counts[i+1]/state.size)+'%';
+    track.append(fill);
+    row.append(area,track,number);
+    row.classList.toggle('selected',state.branch===i+1);
+    $('bars').append(row);
+  });
+}
+function updateGuide(){
+  const enabled=guide>=0;
+  $('guide').hidden=!enabled;
+  pressed($('guideStart'),enabled);
+  text('guideLabel',enabled?t('Exit guide','離開導覽'):t('Guide','導覽'));
+  if(!enabled)return;
+  const [,name,cn,body,translation]=cfg.steps[guide];
+  text('stepNumber',t('Guided optimisation','查詢優化導覽')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
+  text('stepTitle',t(name,cn));
+  text('instruction',t(body,translation));
+  $('previousStep').disabled=guide===0;
+  text('nextStep',guide===cfg.steps.length-1?t('Finish','完成'):t('Next step','下一步'));
+}
+function render(change=true){
   hideHint();
   $('visual').classList.remove('play');
-  const branch = Number($('branch').value), min = Number($('minimum').value);
-  const key = $('key').value, cover = $('cover').checked;
-  for (const el of document.querySelectorAll('[data-preset]')) {
-    const [b,m,k,c] = presets[el.dataset.preset];
-    pressed(el, b===branch && m===min && k===key && c===cover);
+  const {branch,min,key,cover,size,skew}=state;
+  if(!source || source.n!==size || source.skew!==skew){
+    source=QueryEngine.dataset(size,skew);
+    pages=size/QueryEngine.capacity;
   }
+  for(const id of ['branch','key','size','skew','operation','batch','extras']) $(id).value=state[id];
+  $('minimum').value=min;
   $('minimum').style.setProperty('--val',(min/10)+'%');
+  $('cover').checked=cover;
   text('price','HK$'+num(min));
-  showCode(sqlFor(branch,min,key,cover));
-  const r = execute(branch,min,key,cover);
-  const cost = r.reads.size+r.extra.size;
-  const saving = pages-cost;
-  text('score', saving ? (100*Math.abs(saving)/pages).toFixed(1)+'%' : '0%');
-  $('score').classList.toggle('worse',saving<0);
-  text('outcome', saving>0 ? t('fewer pages with index','索引少讀的頁數') :
-    saving<0 ? t('more pages with index','索引多讀的頁數') : t('same page count','讀取頁數相同'));
-  text('pages',cost);
-  text('unit',t(cost===1?'page':'pages','頁'));
+  text('subtitle',t('Compare three paths through '+num(size)+' simulated orders.','比較三種查詢方案如何讀取 '+num(size)+' 筆模擬訂單。'));
+  text('summaryLine',t(...cities[branch])+' · HK$'+num(min)+'+ · '+t('Edit query','調整查詢'));
+  text('sampleText',num(size)+' · '+t({retail:'Retail',even:'Uniform',busy:'Skewed'}[skew],{retail:'一般零售',even:'六店平均',busy:'旺角繁忙'}[skew]));
+  for(const el of document.querySelectorAll('[data-preset]')) pressed(el,el.dataset.preset===cfg.nameFor(state));
+  const report=source.compare(state,pin),r=report.active;
+  result=report.rows;
+  if(change) offset=0;
+  text('count',num(result.length));
+  showCode(QuerySql.build(state,result.length));
+  drawComparison(report);
+  text('scanPages',num(pages));
+  text('pages',r.cost);
+  text('unit',t(r.cost===1?'page':'pages','頁'));
+  text('fullCount',pages+' / '+pages);
   text('indexCount',r.reads.size+' / '+pages);
   text('lookupCount',r.extra.size+' / '+pages);
-  $('lookups').hidden = cover;
-  const name = r.seek ? t('Index seek','索引搜尋') : t('Index scan','索引掃描');
-  text('name',name);
-  text('insight',explanation(branch,min,key,cover,r));
-  paint('fullMap',t('Table scan','全表掃描'),full);
+  $('lookups').hidden=cover;
+  $('indexMap').parentElement.classList.toggle('uncovered',!cover);
+  paint('fullMap',t('Table scan','全表掃描'),report.full);
   paint('indexMap',t('Index pages','索引頁'),r.reads);
   paint('lookupMap',t('Table lookups','回表讀取'),r.extra);
-  result = r.rows;
-  if (change) offset = 0;
+  text('insight',explanation(branch,min,key,cover,r));
+  drawPipeline(r,result.length);
+  drawWrites();
+  if($('advanced').open) drawBars();
   table();
-  text('count',num(result.length));
-  text('confirmed',r.same ? t('Identical rows','結果相同') : t('Mismatch','結果不同'));
-  $('match').querySelector('svg').style.visibility = r.same ? 'visible' : 'hidden';
-  const rowLabel = n=>num(n)+t(n===1?' row':' rows',' 筆');
-  const filter = n=>[t('Filter','篩選'),num(n)+t(' removed',' 筆剔除')];
-  const output = n=>[t('Result','結果'),rowLabel(n)];
-  route('scanRoute',[[t('Table scan','全表掃描'),rowLabel(N)],filter(N-result.length),output(result.length)]);
-  route('seekRoute',[[name,num(r.candidates)+t(r.candidates===1?' entry':' entries',' 筆候選')],
-    cover ? filter(r.candidates-r.returned) : [t('Row lookups','回表查詢'),rowLabel(r.lookups)],
-    output(r.returned)]);
+  updateGuide();
+  saveURL();
 }
-function apply([b,m,k,c]) {
-  $('branch').value = b;
-  $('minimum').value = m;
-  $('key').value = k;
-  $('cover').checked = c;
+function selectStep(step){
+  guide=step;
+  if(guide>=0){
+    state=cfg.make(cfg.steps[guide][0]);
+    if(guide>0){
+      const before=cfg.make(cfg.steps[guide-1][0]);
+      pin={key:before.key,cover:before.cover};
+    }else pin=null;
+    tab(guide===cfg.steps.length-1?'writes':'pipeline');
+    $('edit').setAttribute('aria-expanded','false');
+  }else pin=null;
   render();
 }
-for (const el of document.querySelectorAll('[data-preset]')) el.onclick = ()=>apply(presets[el.dataset.preset]);
-$('reset').onclick = ()=>apply(presets[0]);
-for (const id of ['branch','minimum','key','cover']) $(id).oninput = ()=>render();
-$('notes').onclick = ()=>$('model').showModal();
-$('close').onclick = ()=>$('model').close();
-for (const el of document.querySelectorAll('[data-zh]')) el.dataset.en = el.textContent;
-function language(chinese) {
-  zh = chinese;
-  document.documentElement.lang = zh ? 'zh-Hant' : 'en';
+function applyPreset(name){
+  state=cfg.make(name);
+  pin=null; guide=-1;
+  tab(name==='writes'?'writes':'pipeline');
+  render();
+}
+function changeState(k,v){
+  if(guide>=0){guide=-1;pin=null;}
+  state[k]=v;
+  render();
+}
+for(const el of document.querySelectorAll('[data-preset]')) el.onclick=()=>applyPreset(el.dataset.preset);
+$('reset').onclick=()=>applyPreset('seek');
+$('pin').onclick=()=>{
+  guide=-1;
+  pin=pin?null:{key:state.key,cover:state.cover};
+  render(false);
+};
+$('advanced').ontoggle=()=>{if($('advanced').open) drawBars();};
+$('wide').onclick=()=>changeState('cover',true);
+$('narrow').onclick=()=>changeState('cover',false);
+$('guideStart').onclick=()=>selectStep(guide>=0?-1:0);
+$('previousStep').onclick=()=>selectStep(guide-1);
+$('nextStep').onclick=()=>selectStep(guide<cfg.steps.length-1?guide+1:-1);
+for(const id of ['branch','minimum','key','cover','size','skew','operation','batch','extras']){
+  $(id).oninput=()=>{
+    const prop=id==='minimum'?'min':id;
+    const val=id==='cover'?$('cover').checked:$(id).value;
+    const v=cfg.choices[prop].find(x=>String(x)===String(val));
+    if(v!==undefined) changeState(prop,v);
+  };
+}
+$('notes').onclick=()=>$('model').showModal();
+$('close').onclick=()=>$('model').close();
+for(const el of document.querySelectorAll('[data-zh]')) el.dataset.en=el.textContent;
+function language(chinese){
+  zh=chinese;
+  document.documentElement.lang=zh?'zh-Hant':'en';
+  document.title=t('SQL Query Visualiser','SQL 查詢視覺化')+' · NC-s';
   pressed($('zh'),zh);
   pressed($('en'),!zh);
-  for (const el of document.querySelectorAll('[data-zh]')) el.textContent = t(el.dataset.en,el.dataset.zh);
-  for (const el of document.querySelectorAll('[data-tip]')) {
-    el.title = t(...el.dataset.tip.split('|'));
+  for(const el of document.querySelectorAll('[data-zh]')) el.textContent=t(el.dataset.en,el.dataset.zh);
+  for(const el of document.querySelectorAll('[data-tip]')){
+    el.title=t(...el.dataset.tip.split('|'));
     el.setAttribute('aria-label',el.title);
   }
-  const saved = $('branch').value || '2';
-  $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name), i)));
-  $('branch').value = saved;
+  $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name),i)));
   render(false);
 }
-$('en').onclick = ()=>language(false);
-$('zh').onclick = ()=>language(true);
-language(false);
+$('en').onclick=()=>language(false);
+$('zh').onclick=()=>language(true);
+if(guide>0) {
+  const before=cfg.make(cfg.steps[guide-1][0]);
+  pin={key:before.key,cover:before.cover};
+}
+const initialView=new URLSearchParams(location.search).get('view');
+if(Object.hasOwn(tabs,initialView)) tab(initialView);
+else if(guide===cfg.steps.length-1 || cfg.nameFor(state)==='writes') tab('writes');
+language(start.lang==='zh-Hant');
 })();
+
 </script>
 </body>
 </html>

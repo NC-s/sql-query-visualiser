@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101215">
+<meta name="description" content="Explore the same order query with a table scan and a sorted index. Compare distinct simulated pages, key order, row lookups and exact results.">
+<title>SQL Query Visualiser</title>
+<style>
+/* STYLES */
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+ <symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h11m4 0h3M3 12h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></symbol>
+ <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+ <symbol id="v" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zm9 0v6h5M9 12h6m-6 4h5"/></symbol>
+ <symbol id="layers" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16H3V3h12v1"/></symbol>
+ <symbol id="scanIcon" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18"/></symbol>
+ <symbol id="seekIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+ <symbol id="flow" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v7a2 2 0 0 0 2 2h7m-3-3 3 3-3 3"/></symbol>
+ <symbol id="table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18m-12-11v16"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="arr" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>
+<header><div class="frame between">
+  <div class="brand flex"><svg aria-hidden="true" class="logo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 4h15v5H2zm0 9h23v5H2zm0 9h16v5H2zM21 4h9v5h-9zm0 18h9v5h-9z"/></svg>SQL Query Visualiser<span class="badge">NC-s / DATA LAB</span></div>
+  <div class="nav flex"><span class="status flex" data-zh="本機模擬">Local simulation</span>
+   <button class="action text" id="share" data-tip="Copy scenario link|複製情境連結"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span data-zh="複製連結">Copy link</span></button>
+   <button class="action text" id="notes" data-tip="How it works|模型說明"><svg aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
+   <div class="lang flex" aria-label="Language / 語言" role="group"><button id="en" aria-pressed="true" lang="en">EN</button><button id="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
+  </div>
+</div></header>
+<main class="frame">
+  <section class="mast between">
+    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p id="subtitle"></p></div>
+    <div class="presets flex">
+      <button id="guideStart" class="action"><svg aria-hidden="true"><path d="m6 4 13 8-13 8Z" transform="scale(.68)"/></svg><span id="guideLabel"></span></button>
+      <button data-preset="seek" class="action" data-zh="精準搜尋">Targeted seek</button>
+      <button data-preset="prefix" class="action" data-zh="缺少首個鍵值">Missing prefix</button>
+      <button data-preset="lookup" class="action" data-zh="回表成本">Lookup cost</button>
+    </div>
+  </section>
+  <section class="panel coaching" hidden id="guide">
+    <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
+    <div class="flex">
+      <button class="action" id="previousStep" data-zh="上一步">Back</button>
+      <button class="action" id="nextStep"></button>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="builder panel">
+      <div class="topline between"><h2 class="flex"><svg aria-hidden="true"><use href="#tune"/></svg><span data-zh="查詢設定">Query builder</span></h2><button class="action text" id="reset"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重設">Reset</span></button></div>
+      <button class="accordion" aria-controls="settings" id="edit" aria-expanded="false"><span id="summaryLine"></span><svg aria-hidden="true"><use href="#v"/></svg></button>
+      <div id="settings"><div class="fields">
+        <div class="field">
+          <label for="branch" data-zh="分店">Branch</label>
+          <div class="input-wrap"><select id="branch"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+        </div>
+        <div class="field">
+          <div class="between"><label for="minimum" data-zh="最低訂單金額">Minimum order total</label><output for="minimum" id="price"></output></div>
+          <input id="minimum" type="range" min="0" max="1000" step="10" value="500">
+          <div class="ends mono between"><span>HK$0</span><span>HK$1,000</span></div>
+        </div>
+        <div class="field">
+          <label for="key" data-zh="索引鍵順序">Index key order</label>
+          <div class="input-wrap">
+            <select class="mono" id="key">
+             <option value="bt">branch_id, total_hkd</option>
+             <option value="tb">total_hkd, branch_id</option>
+             <option value="b">branch_id</option>
+             <option value="t">total_hkd</option>
+            </select><svg aria-hidden="true"><use href="#v"/></svg>
+          </div>
+        </div>
+        <div><label class="switch" for="cover"><span data-zh="覆蓋索引">Covering index</span><input type="checkbox" role="switch" id="cover" checked></label>
+          <p class="help" data-zh="在索引中包含其餘欄位，避免回表讀取訂單。">Include the remaining columns to avoid fetching rows from the table.</p>
+        </div>
+      </div>
+      <details class="dataOptions" id="advanced">
+        <summary><span data-zh="模擬資料">Dataset</span><span class="mono" id="sampleText"></span></summary>
+        <div class="fields">
+          <div class="field"><label for="size" data-zh="訂單數量">Order count</label>
+            <div class="input-wrap"><select id="size"><option value="8192">8,192</option><option value="32768">32,768</option><option value="65536">65,536</option></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+          </div>
+          <div class="field"><label for="skew" data-zh="分店訂單分布">Branch distribution</label>
+            <div class="input-wrap"><select id="skew">
+              <option value="retail" data-zh="一般零售 · 旺角約佔 24%">Retail · 24% in Mong Kok</option>
+              <option value="even" data-zh="六店平均">Uniform across six branches</option>
+              <option value="busy" data-zh="旺角繁忙 · 約佔 70%">Skewed · 70% in Mong Kok</option>
+            </select><svg aria-hidden="true"><use href="#v"/></svg></div>
+          </div>
+          <div id="bars"></div>
+        </div>
+      </details>
+      </div>
+      <section class="code" id="code">
+        <div class="codehead">
+          <button class="flex mono" id="showSQL" aria-expanded="true" aria-controls="sql"><svg aria-hidden="true"><use href="#file"/></svg>SQL Server<svg aria-hidden="true" id="arrow"><use href="#v"/></svg></button>
+          <button class="action text" id="copy"><svg aria-hidden="true"><use href="#layers"/></svg><span id="copyText" data-zh="複製測試批次">Copy batch</span></button>
+        </div>
+        <pre id="sql" dir="ltr"></pre>
+        <p class="help" id="sqlTip" data-zh="以上為目前索引與查詢。複製完整批次，在新 SQL Server 連線建立暫存資料並驗證四個方案。">Preview of the chosen index and query. Copy the full batch to seed temporary data and check four plans in a fresh SQL Server session.</p>
+        <textarea hidden id="copybuffer" readonly aria-label="SQL"></textarea>
+      </section>
+    </section>
+    <div class="right">
+     <section class="panel score">
+      <div class="between heading">
+       <div><h2 class="eyebrow" data-zh="模擬觸及的不同頁數">Distinct pages touched · simulation</h2>
+        <div class="summary" aria-live="polite" aria-atomic="true"><b id="score"></b><span id="outcome"></span></div>
+       </div>
+       <button class="action" id="replay" data-tip="Replay page access|重播讀取順序"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重播">Replay</span></button>
+      </div>
+      <div class="trio" aria-live="polite">
+        <div class="metric base"><span data-zh="全表掃描">Table scan</span><b id="scanCost"></b><small id="scanCount"></small></div>
+        <button class="metric" id="wide" data-tip="Inspect the covering index|檢視覆蓋索引"><span data-zh="覆蓋索引">Covering</span><b id="wideCost"></b><small id="wideCount"></small></button>
+        <button class="metric" id="narrow" data-tip="Inspect the non-covering index|檢視非覆蓋索引"><span data-zh="非覆蓋索引">Non-covering</span><b id="narrowCost"></b><small id="narrowCount"></small></button>
+       </div>
+       <div class="between comparison">
+        <div><span id="compareCaption"></span><div id="compareText" class="help"></div></div>
+        <button class="action" id="pin"></button>
+       </div>
+       <div id="visual">
+       <div class="cards">
+        <article class="card">
+          <h3 class="flex"><svg aria-hidden="true"><use href="#scanIcon"/></svg><span data-zh="全表掃描">Table scan</span></h3>
+          <div class="plan-count flex"><b id="scanPages"></b><span data-zh="頁">pages</span></div>
+          <div id="fullMap" class="map" role="img" tabindex="0"></div>
+          <div class="legend"><span data-zh="資料頁">Table pages</span><span class="mono" id="fullCount"></span></div>
+        </article>
+        <article class="card seek">
+          <h3 class="flex"><svg aria-hidden="true"><use href="#seekIcon"/></svg><span id="name"></span></h3>
+          <div class="plan-count flex"><b id="pages"></b><span id="unit"></span></div>
+          <div id="indexMap" class="map" role="img" tabindex="0"></div>
+          <div class="legend"><span data-zh="索引頁">Index pages</span><span class="mono" id="indexCount"></span></div>
+        </article>
+       </div>
+       <div class="lookup" id="lookups" hidden>
+         <h3 class="between"><span data-zh="額外回表讀取">Additional table reads</span><span id="lookupCount" class="mono"></span></h3>
+         <div id="lookupMap" class="map" role="img" tabindex="0"></div>
+       </div>
+      </div>
+      <div class="pageinfo">
+       <div class="key"><span class="hit" data-zh="已讀取">Read</span><span class="probe" data-zh="僅探查邊界">Probe only</span><span data-zh="略過">Skipped</span></div>
+       <span data-zh="每格代表一頁，每頁 128 筆">1 cell = 1 page of 128 entries</span>
+      </div>
+      <div class="insight flex"><svg aria-hidden="true"><use href="#info"/></svg><p id="insight"></p></div>
+     </section>
+     <section class="panel">
+       <div class="tabs between">
+        <div class="tabgroup flex">
+          <button aria-pressed="true" id="planBtn" aria-controls="pipeline"><svg aria-hidden="true"><use href="#flow"/></svg><span data-zh="執行計劃">Plan</span></button>
+          <button aria-pressed="false" id="resultsBtn" aria-controls="results"><svg aria-hidden="true"><use href="#table"/></svg><span data-zh="查詢結果">Results</span><span id="count"></span></button>
+          <button aria-pressed="false" id="writeBtn" aria-controls="writes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-7m8 7V4m8 16V9"/></svg><span data-zh="寫入成本">Write cost</span></button>
+        </div>
+        <div class="match flex" id="match"><svg aria-hidden="true"><use href="#tick"/></svg><span id="confirmed"></span></div>
+       </div>
+       <div id="pipeline"><div class="route" id="scanRoute"></div><div class="route index" id="seekRoute"></div></div>
+       <section id="writes" hidden>
+         <h2 data-zh="維護索引的代價">Index maintenance</h2>
+         <p class="help" data-zh="改變寫入工作量，比較維護索引時修改的項目數。讀取方案只會使用所選的主索引。">Vary the write workload to compare index maintenance. Only the selected design is used in the read comparison.</p>
+         <div class="workload">
+           <div class="field"><label for="operation" data-zh="操作">Operation</label><div class="input-wrap"><select id="operation">
+              <option value="insert" data-zh="新增訂單">Insert</option>
+              <option value="delete" data-zh="刪除訂單">Delete</option>
+              <option value="amount" data-zh="更新金額">Update total</option>
+              <option value="branch" data-zh="更改分店">Change branch</option>
+           </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+           <div class="field"><label for="batch" data-zh="影響筆數">Rows affected</label><div class="input-wrap"><select id="batch"><option>1</option><option>100</option><option value="1000">1,000</option></select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+           <div class="field"><label for="extras" data-zh="額外索引">Other indexes</label><div class="input-wrap"><select id="extras">
+              <option value="0" data-zh="無">None</option><option value="1" data-zh="+ 分店">+ Branch</option><option value="2" data-zh="+ 分店、金額">+ Branch &amp; total</option>
+           </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
+         </div>
+         <table><thead><tr><th data-zh="設計">Design</th><th data-zh="項目變動">Entry edits</th><th data-zh="欄位位元組">Field bytes</th></tr></thead><tbody id="costTable"></tbody></table>
+         <p id="writeSummary"></p>
+         <details><summary data-zh="計算假設">Counting assumptions</summary>
+           <p class="help" data-zh="每個鍵值或包含欄位以 4 位元組計算。每次新增或刪除計一次項目變動，修改索引鍵計兩次，僅修改包含欄位計一次。每次按整個索引項目的欄位計算。額外兩個獨立索引分別只含分店、金額，亦可與所選設計重複。未計入列位置、頁面分割、鎖定、日誌或資料表本身寫入量。">Each integer field counts as four bytes. An insert or delete edits one entry. Changing a key edits two. Changing an included field edits one. Each edit counts all fields in the entry. Extra indexes are independent key-only copies on branch and amount, even if redundant. Row locators, page splits, locks, logging and table writes are excluded.</p>
+         </details>
+       </section>
+       <div id="results" hidden>
+         <table aria-labelledby="resultsBtn"><thead><tr><th>order_id</th><th>branch_id</th><th>total_hkd</th></tr></thead><tbody id="rows"></tbody></table>
+         <div class="between pager"><span id="range" class="tag"></span><div class="flex"><button class="action" id="prev" data-tip="Previous page|上一頁"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="action" id="next" data-tip="Next page|下一頁"><svg aria-hidden="true"><use href="#arr"/></svg></button></div></div>
+       </div>
+     </section>
+    </div>
+  </div>
+  <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>
+</main>
+<dialog id="model" aria-labelledby="modelTitle">
+ <div class="between"><h2 id="modelTitle" data-zh="如何解讀模型">How it works</h2><button class="action" id="close" data-tip="Close|關閉"><svg aria-hidden="true"><use href="#x"/></svg></button></div>
+ <p data-zh="每次模擬都按相同種子建立訂單。三個方案各自執行同一查詢，逐一比對傳回的訂單編號。">Seeded synthetic orders make each comparison reproducible. The scan and two index paths must return the exact same order IDs.</p>
+ <p data-zh="資料頁和索引頁每頁均有 128 筆。每個方案每一頁只計一次，包括二分搜尋和邊界探查。數字只代表不同頁數，並非 SQL Server 的邏輯讀取次數或耗時。">Each page holds 128 entries. A page counts once per plan, even after repeated lookups. Probes and boundary checks count too. These distinct page counts are simulated and differ from SQL Server logical reads and elapsed time.</p>
+ <p data-zh="按其中一個索引可切換至該方案。固定設計後，模型會用最新的資料和篩選條件重新執行該設計作對照。">Select either index to inspect its plan. Pin a design to re-run it alongside your next design on the current dataset and filters.</p>
+ <p data-zh="索引按鍵值排序。查詢可以先用第一個鍵定位，並在遇到範圍條件前繼續利用後續鍵。其他條件逐筆檢查。未覆蓋的索引只保存鍵值和記錄位置。">The leftmost key determines where a seek can start. An equality prefix can extend to the next key. After a range predicate the model checks remaining conditions per entry. Non-covering indexes store only keys and row locations.</p>
+ <p data-zh="結果預覽按訂單編號排列。排序和建立索引的成本未計入。到達查詢範圍末端的額外檢查及二分搜尋會計入讀取頁數，但不計入候選筆數。">Results are shown in order ID order for inspection. Display sorting and index construction are excluded. Search probes and end-of-range checks count toward page reads but not candidate rows.</p>
+ <p data-zh="SQL 僅為 T-SQL 範例，假設訂單資料表沒有叢集索引。模型不包含 B 樹層級、欄寬、查詢最佳化器或耗時估算。">The generated T-SQL illustrates a heap table. The model omits tree levels, column widths, optimiser decisions and timing estimates. A real database may choose another plan.</p>
+</dialog>
+<div id="hint" hidden role="status"></div>
+<dialog id="shareBox" aria-labelledby="shareTitle">
+ <div class="between"><h2 id="shareTitle" data-zh="分享情境">Share scenario</h2><button class="action" id="dismiss" data-tip="Close|關閉"><svg aria-hidden="true"><use href="#x"/></svg></button></div>
+ <p id="shareHint"></p><input id="shareUrl" readonly aria-labelledby="shareTitle">
+</dialog>
+<div id="toast" hidden role="status"></div>
+<script>
+/* SCRIPTS */
+</script>
+</body>
+</html>
