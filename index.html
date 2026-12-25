@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101215">
+<meta name="description" content="Explore the same order query with a table scan and a sorted index. Compare simulated page reads, key order, row lookups and exact results.">
+<title>SQL Query Visualiser</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1013;--panel:#16191e;--line:#2c3138;--soft:#20242a;--muted:#a5adb9;--ink:#f1f4f8;--lime:#c0f88e;--purple:#b6a8ff;--amber:#ffbf80;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{color:inherit;font:inherit;cursor:pointer;accent-color:var(--lime)}
+button{background:none;border:0;padding:0}
+button,select{transition:background .15s,border-color .15s,color .15s}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+[hidden]{display:none!important}
+button:disabled{opacity:.42;cursor:default}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;flex:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.04em;line-height:1.25}
+h2{font-size:16px;letter-spacing:-.02em;font-weight:600}h3{font-size:14px;font-weight:500}
+code,.mono,output{font-family:var(--mono);letter-spacing:-.025em;font-weight:400}
+.frame{width:min(1320px,93%);margin:auto}
+.flex,.between,.label,.action{display:flex;align-items:center;gap:9px}
+.between{justify-content:space-between}
+header{border-bottom:1px solid var(--line);background:#111317}
+header>.frame{height:70px}
+.brand{gap:12px;font-size:18px;letter-spacing:-.045em;font-weight:650}
+.logo{width:32px;height:34px;color:var(--lime)}
+.badge{font:11px var(--mono);color:var(--muted);padding-left:14px;margin-left:4px;border-left:1px solid #363b43;letter-spacing:.02em}
+.status{color:var(--muted);font-size:13px;gap:8px}
+.status::before{content:'';width:6px;height:6px;background:var(--lime);border-radius:50%;box-shadow:0 0 8px #bbf47866}
+.nav{gap:24px}
+.action{border:1px solid #353b43;background:#1b1f25;border-radius:8px;min-height:35px;justify-content:center;gap:7px;padding:6px 11px;font-size:13px;font-weight:500}
+.action:hover:not(:disabled),select:hover{background-color:#262b32;border-color:#48515f}
+.text{background:none;border-color:transparent;padding-inline:5px;color:var(--muted)}
+.text:hover:not(:disabled){color:white;background-color:#20242a;border-color:transparent}
+.lang{background:#0d0f12;border:1px solid var(--line);padding:3px;border-radius:8px;gap:2px}
+.lang button{font-size:12px;font-weight:600;color:var(--muted);height:26px;padding:0 8px;border-radius:5px}
+.lang button[aria-pressed=true]{color:#fff;background:#303640}
+.mast{margin:27px 0 23px;gap:20px}
+.mast p{color:var(--muted);margin-top:5px;font-size:14px}
+.presets{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.presets>.tag{margin-right:5px}
+.tag{color:var(--muted);font-size:12px}
+.presets button{font-size:12px;color:#bdc4cf;padding:8px 11px;min-height:34px}
+.presets button[aria-pressed=true]{background:#243124;border-color:#455d3a;color:var(--lime)}
+.layout{display:grid;grid-template-columns:clamp(318px,29.2vw,378px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:15px;background:var(--panel);overflow:hidden;min-width:0}
+.topline{min-height:57px;border-bottom:1px solid var(--line);padding:10px 21px}
+.topline h2>svg{color:var(--lime);width:18px;height:18px}
+#reset{font-size:12px}
+.fields{padding:17px 21px 15px;display:grid;gap:15px}
+.field{display:grid;gap:8px}
+.field label,.fieldtitle,.switch{font-size:13px;font-weight:500}
+.input-wrap{position:relative}
+select{appearance:none;width:100%;background:#111419;border:1px solid #343a43;border-radius:8px;padding:9px 30px 9px 12px;font-size:13px}
+.input-wrap>svg{pointer-events:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#c4cbd6}
+output{color:var(--lime);font-size:13px;background:#233026;padding:2px 7px;border-radius:5px}
+#minimum{appearance:none;margin:2px 0;width:100%;background:linear-gradient(to right,var(--lime) var(--val),#363c45 var(--val)) center/100% 4px no-repeat;height:20px}
+#minimum::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--lime);border:2px solid #151a17;box-shadow:0 0 0 2px #c0f88e44;border-radius:50%}
+#minimum::-moz-range-thumb{background:var(--lime);width:14px;height:14px;border:2px solid #151a17;box-shadow:0 0 0 2px #c0f88e44;border-radius:50%}
+.ends{font-size:11px;color:var(--muted);margin-top:-8px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
+.switch input{flex:none;appearance:none;position:relative;margin:0;width:35px;height:20px;border:1px solid #424a56;border-radius:11px;background:#2c323a}
+.switch input:checked{background:var(--lime);border-color:var(--lime)}
+.switch input:before{content:'';width:12px;height:12px;position:absolute;left:3px;top:3px;border-radius:50%;background:#dce2eb;transition:transform .15s}
+.switch input:checked:before{transform:translateX(15px);background:#1b2519}
+.help{font-size:12px;color:var(--muted);line-height:1.45;margin-top:4px}
+.code{background:#101318;border-top:1px solid var(--line);padding:0 0 14px}
+.codehead{padding:8px 18px 7px 21px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.codehead .mono{font-size:12px;color:#bfc9d5}
+.codehead .tag{font-size:12px;padding:4px 5px}
+#copy{font-size:12px}
+pre{margin:0;padding:3px 15px 2px 20px;max-width:100%;font:12px/1.63 var(--mono);color:#dee6f0;letter-spacing:-.025em;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln{display:block;padding-left:29px;position:relative;min-height:1.63em}
+.ln:before{content:attr(data-no);width:13px;text-align:right;color:#717e91;position:absolute;left:0;font-size:11px;user-select:none}
+.kw{color:var(--purple)}.number{color:var(--lime)}.obj{color:#7bd3ed}
+#copybuffer{width:100%;min-height:11em;padding:12px;color:inherit;background:#101318;resize:vertical;font:12px/1.4 var(--mono);border:1px solid var(--lime)}
+.right{min-width:0;display:grid;gap:16px}
+.score{padding:22px}
+.heading{align-items:start;gap:12px}
+.eyebrow{color:var(--muted);text-transform:uppercase;font:11px/1.3 var(--mono);letter-spacing:.08em}
+.summary{margin-top:6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;row-gap:0}
+#score{font-size:clamp(32px,3.5vw,48px);font-weight:550;line-height:1.12;letter-spacing:-.055em;color:var(--lime);font-variant-numeric:tabular-nums}
+#score.worse{color:var(--amber)}
+#outcome{font-size:18px;letter-spacing:-.03em;font-weight:500}
+#replay{color:#dce3ee;white-space:nowrap}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.card{--tone:var(--purple);background:#101318;border-radius:11px;border:1px solid #2f343d;padding:16px 17px 12px;min-width:0}
+.card.seek{--tone:var(--lime)}
+.card h3{font-size:14px;letter-spacing:-.01em;font-weight:600}
+.card h3 svg{color:var(--tone);height:18px;width:18px}
+.plan-count{gap:6px;align-items:baseline;margin:9px 0}
+.plan-count b{color:var(--tone);font-weight:550;font-size:30px;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1.15}
+.plan-count span{color:var(--muted);font-size:12px}
+.map{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;position:relative;isolation:isolate;outline-offset:3px}
+.map i{height:clamp(5px,.57vw,8px);background:#2a303a;border-radius:1.6px;transition:background .15s}
+.map i.hit{background:var(--tone)}
+.map i.probe{background:#6bbecb}
+.map i:hover,.map i.focus{outline:1px solid white;outline-offset:1px}
+.play .map i.hit,.play .map i.probe{animation:wake .45s ease-out both;animation-delay:var(--wait)}
+@keyframes wake{0%{opacity:.1}35%{opacity:1;filter:brightness(1.6)}100%{opacity:1;filter:brightness(1)}}
+.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);margin-top:10px;font-size:11.5px;line-height:1.4}
+.legend .mono{color:#cdd3de}
+.pageinfo{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin:12px 0 0;flex-wrap:wrap}
+.pageinfo .key{display:flex;gap:12px;flex-wrap:wrap}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key span:before{content:'';width:8px;height:8px;border-radius:2px;background:#3a404b}
+.key .probe:before{background:#6bbecb}
+.key .hit:before{background:linear-gradient(to right,var(--purple) 50%, var(--lime) 50%)}
+.insight{margin-top:16px;border-top:1px solid var(--line);padding-top:15px;align-items:flex-start;font-size:13px;color:#cbd2db;gap:10px;line-height:1.5}
+.insight svg{color:var(--lime);margin-top:1px}
+#hint{position:fixed;z-index:10;display:block;pointer-events:none;border:1px solid #49515d;background:#171b22;color:white;border-radius:8px;padding:8px 12px;font:12px/1.5 var(--mono);box-shadow:0 4px 18px #0007}
+.lookup{padding:14px 16px;margin-top:14px;background:#121417;border-radius:10px;--tone:var(--amber)}
+.lookup h3{font-size:13px;color:var(--amber);margin-bottom:9px}
+.lookup .map{grid-template-columns:repeat(64,1fr)}
+.lookup .map i{height:5px}
+.tabs{border-bottom:1px solid var(--line);padding:0 20px;min-height:51px}
+.tabgroup{gap:18px;align-self:stretch}
+.tabs button{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:500;color:#b4bcc7;border-bottom:2px solid transparent;padding:4px 0 2px}
+.tabs button[aria-pressed=true]{color:white;border-color:var(--lime)}
+.tabs button:hover{color:#fff}
+#count{font:11px var(--mono);border-radius:5px;background:#2a3039;padding:3px 6px}
+.match{font-size:12px;color:var(--lime);gap:5px}
+.match svg{height:15px;width:15px}
+#pipeline{padding:18px 20px}
+.route{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:24px}
+.route+.route{margin-top:10px}
+.node{min-width:0;position:relative;border:1px solid #333942;background:#1c2026;border-radius:9px;padding:10px 12px}
+.node.first{border-color:#52496c;background:#23202f}
+.route.index .node.first{border-color:#42573b;background:#1e2922}
+.node.first strong{color:var(--purple)}
+.index .node.first strong{color:var(--lime)}
+.node strong{display:block;font-size:12.5px;color:#e5e9ee;font-weight:550;letter-spacing:-.01em}
+.node small{color:var(--muted);font:11.5px/1.5 var(--mono);display:block;margin-top:2px}
+.node+.node:before{content:'';width:24px;border-top:1px solid #606a77;position:absolute;left:-25px;top:50%}
+.node+.node:after{content:'';width:4px;height:4px;transform:rotate(45deg);border-right:1px solid #8593a1;border-top:1px solid #8593a1;position:absolute;left:-7px;top:calc(50% - 2px)}
+#results{padding:0 20px}
+table{width:100%;font-size:13px;border-collapse:collapse;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:7px 0;font-family:var(--mono)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td:last-child,th:last-child{text-align:right}
+td[colspan]{text-align:center!important;padding:24px 0}
+.pager{padding:12px 0}
+.pager .action{min-width:34px;padding:5px}
+footer{font-size:12px;color:var(--muted);margin:22px auto 32px;padding:0 2px}
+footer .mono{font-size:11px;letter-spacing:.04em}
+dialog{width:min(530px,92vw);background:var(--panel);color:var(--ink);padding:24px;border:1px solid #404854;border-radius:16px;box-shadow:0 16px 60px #0008}
+dialog::backdrop{background:#07090cc4;backdrop-filter:blur(5px)}
+dialog h2{font-size:20px}
+dialog p{color:#bfc8d3;font-size:14px;margin-top:14px}
+dialog strong{color:var(--ink)}
+dialog code{font-size:12px;color:var(--lime)}
+dialog .action{padding:6px 8px}
+:lang(zh-Hant) .eyebrow{letter-spacing:.04em}
+:lang(zh-Hant) h1{font-size:29px}
+@media(max-width:1080px){.mast{align-items:flex-start;flex-direction:column;gap:14px}.frame{width:94%}.cards{gap:10px}.card{padding:13px}.map{gap:2px}.score{padding:18px}.node{padding:9px 10px}.node small{font-size:11px}.route{gap:18px}.node+.node:before{width:18px;left:-19px}.nav{gap:14px}.label{gap:6px}.layout{gap:14px}.badge{display:none}.legend{flex-wrap:wrap;gap:3px}.status{display:none}}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.frame{max-width:740px}.mast{margin:20px 0 16px}.fields{grid-template-columns:1fr 1fr;gap:12px 20px}.codehead{min-height:46px}.builder .code[open] .codehead{border-bottom:1px solid var(--line)}.map i{height:6px}.score{padding:17px}.mast p{font-size:13px}.cards{margin-top:14px}.right{gap:14px}.tabgroup{gap:14px}.code:not([open]) #copy{display:none}.codehead{cursor:pointer}header>.frame{height:62px}.brand{font-size:16px;gap:8px}.logo{width:27px}.nav{gap:8px}.nav .action span{display:none}.nav .action{padding-inline:7px}.lang button{height:29px}.action{font-size:12px}.status{display:none}.lang button{font-size:12px}}
+@media(max-width:580px){.frame{width:calc(100% - 28px)}.mast{gap:11px}.mast h1{font-size:26px}.presets{gap:5px;justify-content:start}.presets>.tag{display:none}.presets button{padding:7px 9px;font-size:11.5px}.logo{width:24px}.fields{padding:12px 14px;grid-template-columns:1fr;gap:12px}.topline{padding:6px 14px;min-height:48px}.field{gap:5px}.help{margin-top:0;font-size:11.5px}.switch{font-size:13px}.codehead{padding:5px 12px 5px 14px}.score{padding:14px}.card{padding:10px}.card h3{font-size:13px}.card h3 svg{display:none}.cards{gap:8px}.map{grid-template-columns:repeat(16,1fr)}.lookup .map{grid-template-columns:repeat(32,1fr)}.map i{height:4px;border-radius:1px}.heading{gap:8px;flex-wrap:wrap}.summary{gap:6px;flex-wrap:wrap}#score{font-size:30px}#outcome{font-size:14px}.heading .action{padding:7px;min-height:30px;font-size:12px}.heading .action span{display:none}.plan-count b{font-size:23px}.plan-count{margin:5px 0 9px}.legend{font-size:11px}.pageinfo{gap:5px;font-size:11.5px}.tabs{padding:0 12px;min-height:48px}.tabs button{gap:5px;font-size:12px}.tabs button>svg{display:none}.match{font-size:11px;gap:3px}#pipeline,#results{padding-inline:12px}.route{gap:12px}.node+.node:before{width:12px;left:-13px}.node+.node:after{left:-6px}.node{padding:8px 6px}.node strong{font-size:11.5px}.node small{font-size:10.5px}.action.text{min-height:32px}.lang button{padding:0 6px}.nav{gap:4px}footer{flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important}.insight{font-size:12.5px}.match svg{width:13px}.badge{display:none}td,th{font-size:11px}.tabgroup{gap:12px}}
+@media(max-width:380px){.brand{font-size:14px;gap:4px}.brand svg{width:20px}.nav{gap:2px}.presets button{padding:6px;font-size:11px}.frame{width:calc(100% - 20px)}.tabs{flex-wrap:wrap;gap:4px;padding:6px 10px}.match{font-size:10px}.card h3{font-size:12px}#count{display:none}.legend{font-size:10px}.score{padding:12px}.heading{gap:6px}.action svg{width:15px}.nav .action{padding:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#replay{display:none}}
+@media(max-width:580px){.heading{flex-wrap:nowrap}.heading .action{flex:none}.code:not([open]){padding-bottom:0}.node small{overflow-wrap:anywhere}}
+@media(max-width:360px){.summary{display:grid;gap:1px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+ <symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h11m4 0h3M3 12h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></symbol>
+ <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+ <symbol id="v" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zm9 0v6h5M9 12h6m-6 4h5"/></symbol>
+ <symbol id="layers" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16H3V3h12v1"/></symbol>
+ <symbol id="scanIcon" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18"/></symbol>
+ <symbol id="seekIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+ <symbol id="flow" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v7a2 2 0 0 0 2 2h7m-3-3 3 3-3 3"/></symbol>
+ <symbol id="table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18m-12-11v16"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="arr" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>
+<header><div class="frame between">
+  <div class="brand flex"><svg aria-hidden="true" class="logo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 4h15v5H2zm0 9h23v5H2zm0 9h16v5H2zM21 4h9v5h-9zm0 18h9v5h-9z"/></svg>SQL Query Visualiser<span class="badge">NC-s / DATA LAB</span></div>
+  <div class="nav flex"><span class="status flex" data-zh="本機模擬">Local simulation</span>
+   <button class="action text" id="notes" data-tip="How it works|模型說明"><svg aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
+   <div class="lang flex" aria-label="Language / 語言" role="group"><button id="en" aria-pressed="true" lang="en">EN</button><button id="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
+  </div>
+</div></header>
+<main class="frame">
+  <section class="mast between">
+    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p data-zh="用同一條查詢，看看索引如何改變讀取 32,768 筆模擬訂單的方式。">See how an index changes the way a query reads 32,768 synthetic orders.</p></div>
+    <div class="presets flex">
+      <span class="tag" data-zh="情境">Presets</span>
+      <button data-preset="0" class="action" data-zh="精準搜尋">Targeted seek</button>
+      <button data-preset="1" class="action" data-zh="缺少首個鍵值">Missing prefix</button>
+      <button data-preset="2" class="action" data-zh="回表成本">Lookup cost</button>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="builder panel">
+      <div class="topline between"><h2 class="flex"><svg aria-hidden="true"><use href="#tune"/></svg><span data-zh="查詢設定">Query builder</span></h2><button class="action text" id="reset"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重設">Reset</span></button></div>
+      <div class="fields">
+        <div class="field">
+          <label for="branch" data-zh="分店">Branch</label>
+          <div class="input-wrap"><select id="branch"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+        </div>
+        <div class="field">
+          <div class="between"><label for="minimum" data-zh="最低訂單金額">Minimum order total</label><output for="minimum" id="price"></output></div>
+          <input id="minimum" type="range" min="0" max="1000" step="10" value="500">
+          <div class="ends mono between"><span>HK$0</span><span>HK$1,000</span></div>
+        </div>
+        <div class="field">
+          <label for="key" data-zh="索引鍵順序">Index key order</label>
+          <div class="input-wrap">
+            <select class="mono" id="key">
+             <option value="bt">branch_id, total_hkd</option>
+             <option value="tb">total_hkd, branch_id</option>
+             <option value="b">branch_id</option>
+             <option value="t">total_hkd</option>
+            </select><svg aria-hidden="true"><use href="#v"/></svg>
+          </div>
+        </div>
+        <div><label class="switch" for="cover"><span data-zh="覆蓋索引">Covering index</span><input type="checkbox" role="switch" id="cover" checked></label>
+          <p class="help" data-zh="在索引中包含其餘欄位，避免回表讀取訂單。">Include the remaining columns to avoid fetching rows from the table.</p>
+        </div>
+      </div>
+      <section class="code" id="code">
+        <div class="codehead">
+          <button class="flex mono" id="showSQL" aria-expanded="true" aria-controls="sql"><svg aria-hidden="true"><use href="#file"/></svg>query.sql<svg aria-hidden="true" id="arrow"><use href="#v"/></svg></button>
+          <button class="action text" id="copy"><svg aria-hidden="true"><use href="#layers"/></svg><span id="copyText" data-zh="複製 SQL">Copy SQL</span></button>
+        </div>
+        <pre id="sql" dir="ltr"></pre>
+        <textarea hidden id="copybuffer" readonly aria-label="SQL"></textarea>
+      </section>
+    </section>
+    <div class="right">
+     <section class="panel score">
+      <div class="between heading">
+       <div><h2 class="eyebrow" data-zh="模擬讀取頁數">Simulated page reads</h2>
+        <div class="summary" aria-live="polite" aria-atomic="true"><b id="score"></b><span id="outcome"></span></div>
+       </div>
+       <button class="action" id="replay" data-tip="Replay page access|重播讀取順序"><svg aria-hidden="true"><use href="#resetIcon"/></svg><span data-zh="重播">Replay</span></button>
+      </div>
+      <div id="visual">
+       <div class="cards">
+        <article class="card">
+          <h3 class="flex"><svg aria-hidden="true"><use href="#scanIcon"/></svg><span data-zh="全表掃描">Table scan</span></h3>
+          <div class="plan-count flex"><b>256</b><span data-zh="頁">pages</span></div>
+          <div id="fullMap" class="map" role="img" tabindex="0"></div>
+          <div class="legend"><span data-zh="資料頁">Table pages</span><span class="mono">256 / 256</span></div>
+        </article>
+        <article class="card seek">
+          <h3 class="flex"><svg aria-hidden="true"><use href="#seekIcon"/></svg><span id="name"></span></h3>
+          <div class="plan-count flex"><b id="pages"></b><span id="unit"></span></div>
+          <div id="indexMap" class="map" role="img" tabindex="0"></div>
+          <div class="legend"><span data-zh="索引頁">Index pages</span><span class="mono" id="indexCount"></span></div>
+        </article>
+       </div>
+       <div class="lookup" id="lookups" hidden>
+         <h3 class="between"><span data-zh="額外回表讀取">Additional table reads</span><span id="lookupCount" class="mono"></span></h3>
+         <div id="lookupMap" class="map" role="img" tabindex="0"></div>
+       </div>
+      </div>
+      <div class="pageinfo">
+       <div class="key"><span class="hit" data-zh="已讀取">Read</span><span class="probe" data-zh="僅探查邊界">Probe only</span><span data-zh="略過">Skipped</span></div>
+       <span data-zh="每格代表一頁，每頁 128 筆">1 cell = 1 page of 128 entries</span>
+      </div>
+      <div class="insight flex"><svg aria-hidden="true"><use href="#info"/></svg><p id="insight"></p></div>
+     </section>
+     <section class="panel">
+       <div class="tabs between">
+        <div class="tabgroup flex">
+          <button aria-pressed="true" id="planBtn" aria-controls="pipeline"><svg aria-hidden="true"><use href="#flow"/></svg><span data-zh="執行計劃">Execution plan</span></button>
+          <button aria-pressed="false" id="resultsBtn" aria-controls="results"><svg aria-hidden="true"><use href="#table"/></svg><span data-zh="查詢結果">Results</span><span id="count"></span></button>
+        </div>
+        <div class="match flex" id="match"><svg aria-hidden="true"><use href="#tick"/></svg><span id="confirmed"></span></div>
+       </div>
+       <div id="pipeline"><div class="route" id="scanRoute"></div><div class="route index" id="seekRoute"></div></div>
+       <div id="results" hidden>
+         <table aria-labelledby="resultsBtn"><thead><tr><th>order_id</th><th>branch_id</th><th>total_hkd</th></tr></thead><tbody id="rows"></tbody></table>
+         <div class="between pager"><span id="range" class="tag"></span><div class="flex"><button class="action" id="prev" data-tip="Previous page|上一頁"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="action" id="next" data-tip="Next page|下一頁"><svg aria-hidden="true"><use href="#arr"/></svg></button></div></div>
+       </div>
+     </section>
+    </div>
+  </div>
+  <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>
+</main>
+<dialog id="model" aria-labelledby="modelTitle">
+ <div class="between"><h2 id="modelTitle" data-zh="如何解讀模型">How it works</h2><button class="action" id="close" data-tip="Close|關閉"><svg aria-hidden="true"><use href="#x"/></svg></button></div>
+ <p data-zh="每次查詢都使用相同的 32,768 筆虛構訂單。JavaScript 會分別執行全表掃描和排序索引搜尋，逐一比對傳回的訂單編號。">The browser builds the same 32,768 fictional orders on every visit. JavaScript runs both a full scan and a sorted index path, then compares the exact order IDs returned.</p>
+ <p data-zh="資料表和索引各有 256 頁，每頁放 128 筆。每種方案從空快取開始，每個不同的頁面只計算一次。索引方案的總頁數包括二分搜尋、順序讀取及回表所需的頁面。">The table and the index each hold 256 pages of 128 entries. Each plan starts with an empty cache. The total counts each distinct page once, including binary search probes, range reads and table lookups.</p>
+ <p data-zh="索引按鍵值排序。查詢可以先用第一個鍵定位，並在遇到範圍條件前繼續利用後續鍵。其他條件逐筆檢查。未覆蓋的索引只保存鍵值和記錄位置。">The leftmost key determines where a seek can start. An equality prefix can extend to the next key. After a range predicate the model checks remaining conditions per entry. Non-covering indexes store only keys and row locations.</p>
+ <p data-zh="結果預覽按訂單編號排列。排序和建立索引的成本未計入。到達查詢範圍末端的額外檢查及二分搜尋會計入讀取頁數，但不計入候選筆數。">Results are shown in order ID order for inspection. Display sorting and index construction are excluded. Search probes and end-of-range checks count toward page reads but not candidate rows.</p>
+ <p data-zh="SQL 僅為 T-SQL 範例，假設訂單資料表沒有叢集索引。模型不包含 B 樹層級、欄寬、查詢最佳化器或耗時估算。">The generated T-SQL illustrates a heap table. The model omits tree levels, column widths, optimiser decisions and timing estimates. A real database may choose another plan.</p>
+</dialog>
+<div id="hint" hidden role="status"></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const text = (id, value) => $(id).textContent = value;
+const pressed = (el, v) => el.setAttribute('aria-pressed', String(v));
+const num = n => n.toLocaleString('en-US');
+let zh = false;
+const t = (en, cn) => zh ? cn : en;
+const cities = [
+  ['All branches','全部分店'],['Central','中環'],['Mong Kok','旺角'],['Kwun Tong','觀塘'],
+  ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
+];
+const presets = [[2,500,'bt',true], [0,800,'bt',true], [2,500,'bt',false]];
+const keys = {b:'branch_id', t:'total_hkd'};
+
+// Deterministic heap with nonuniform branch sizes. Locations are offsets into heap.
+const size = 128, pages = 256, N = size * pages;
+let seed = 20261225;
+function random() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+const heap = Array.from({length:N}, (_, i) => {
+  const x = random() * 100;
+  return {id:100001+i, b:1+[30,54,71,85,95].filter(p=>x>=p).length, t:1+Math.floor(random()*999)};
+});
+const indexes = new Map();
+function indexFor(key, cover) {
+  const name = key + Number(cover);
+  if (!indexes.has(name)) {
+    const entries = heap.map((row, pos) => {
+      const e = {pos};
+      for (const k of key) e[k] = row[k];
+      if (cover) Object.assign(e, row);
+      return e;
+    });
+    entries.sort((a,b) => a[key[0]]-b[key[0]] ||
+      (key.length>1 ? a[key[1]]-b[key[1]] : 0) || a.pos-b.pos);
+    indexes.set(name,entries);
+  }
+  return indexes.get(name);
+}
+function execute(branch, min, key, cover) {
+  const matches = r => (!branch || r.b===branch) && r.t>=min;
+  const rows = [], expected = new Set();
+  for (const row of heap) {
+    if (!matches(row)) continue;
+    rows.push(row);
+    expected.add(row.id);
+  }
+  const index = indexFor(key,cover);
+  const reads = new Map(), extra = new Map();
+  const seekBranch = key[0]==='b' && branch>0;
+  const seekTotal = key[0]==='t' && min>0;
+  const seek = seekBranch || seekTotal;
+  let start = 0, end = N;
+  // A leading equality can be followed by a range. A leading range ends the prefix.
+  if (seek) {
+    while (start<end) {
+      const mid = (start+end) >>> 1;
+      reads.set(Math.floor(mid/size),'probe');
+      const e = index[mid];
+      const isBefore = seekTotal ? e.t<min :
+        e.b<branch || (e.b===branch && key==='bt' && e.t<min);
+      if (isBefore) start = mid+1;
+      else end = mid;
+    }
+  }
+  let candidates = 0, lookups = 0, returned = 0, same = true;
+  for (let i=start; i<N; i++) {
+    const e = index[i];
+    const page = Math.floor(i/size);
+    if (seekBranch && e.b!==branch) {
+      if (!reads.has(page)) reads.set(page,'probe');
+      break;
+    }
+    reads.set(page,'hit');
+    candidates++;
+    if (branch && e.b!==undefined && e.b!==branch) continue;
+    if (e.t!==undefined && e.t<min) continue;
+    let row = e;
+    if (!cover) {
+      extra.set(Math.floor(e.pos/size),'hit');
+      lookups++;
+      row = heap[e.pos];
+    }
+    if (!matches(row)) continue;
+    if (!expected.delete(row.id)) same = false;
+    returned++;
+  }
+  return {rows, reads, extra, seek, candidates, lookups, returned, same:same && !expected.size};
+}
+
+let sqlText = '', copyTimer;
+function sqlFor(branch, min, key, cover) {
+  const predicates = [];
+  if (branch) predicates.push('branch_id = '+branch);
+  if (min) predicates.push('total_hkd >= '+min);
+  const select = ['SELECT order_id, branch_id,','       total_hkd','FROM orders'];
+  if (predicates.length) select.push('WHERE '+predicates.join('\n  AND '));
+  const ddl = ['CREATE INDEX ix_orders','ON orders ('+[...key].map(k=>keys[k]).join(', ')+')'];
+  if (cover) {
+    const cols = ['order_id',...Object.keys(keys).filter(k=>!key.includes(k)).map(k=>keys[k])];
+    ddl.push('INCLUDE ('+cols.join(', ')+')');
+  }
+  return select.join('\n')+';\n\n'+ddl.join('\n')+';';
+}
+function showCode(value) {
+  sqlText = value;
+  clearTimeout(copyTimer);
+  $('copybuffer').hidden = true;
+  text('copyText',t('Copy SQL','複製 SQL'));
+  $('sql').replaceChildren();
+  value.split('\n').forEach((line,i)=>{
+    const div = document.createElement('span');
+    div.className = 'ln';
+    div.dataset.no = i+1;
+    const parts = line.split(/\b(SELECT|FROM|WHERE|AND|CREATE|INDEX|ON|INCLUDE|orders|ix_orders|\d+)\b/);
+    parts.forEach((part,k)=>{
+      if (!(k%2)) return div.append(part);
+      const el = document.createElement('span');
+      el.className = /^\d/.test(part) ? 'number' : /^[a-z]/.test(part) ? 'obj' : 'kw';
+      el.textContent = part;
+      div.append(el);
+    });
+    $('sql').append(div);
+  });
+}
+$('copy').onclick = async ()=>{
+  try {
+    await navigator.clipboard.writeText(sqlText);
+    text('copyText',t('Copied','已複製'));
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(()=>text('copyText',t('Copy SQL','複製 SQL')),1600);
+  } catch {
+    $('copybuffer').hidden = false;
+    $('copybuffer').value = sqlText;
+    $('copybuffer').select();
+    text('copyText',t('Copy selection','請手動複製'));
+  }
+};
+function openSQL(open) {
+  $('sql').hidden = !open;
+  $('code').toggleAttribute('open',open);
+  $('arrow').style.transform = open ? 'rotate(180deg)' : '';
+  $('showSQL').setAttribute('aria-expanded',String(open));
+  $('copybuffer').hidden = true;
+  text('copyText',t('Copy SQL','複製 SQL'));
+}
+$('showSQL').onclick = ()=>openSQL($('sql').hidden);
+openSQL(!matchMedia('(max-width:860px)').matches);
+
+// Each grid preserves the first-visit order for replay.
+let focused, timer;
+function hideHint() {
+  focused?.classList.remove('focus');
+  focused = null;
+  $('hint').hidden = true;
+}
+function reveal(cell) {
+  hideHint();
+  focused = cell;
+  cell.classList.add('focus');
+  const state = cell.classList.contains('hit') ? t('Read','已讀取') :
+    cell.classList.contains('probe') ? t('Probe only','只供搜尋') : t('Skipped','略過');
+  const n = Number(cell.dataset.i)+1;
+  text('hint', t('Page '+n,'第 '+n+' 頁')+' · '+state);
+  const box = cell.getBoundingClientRect(), hint = $('hint');
+  hint.hidden = false;
+  hint.style.left = Math.min(innerWidth-hint.offsetWidth-6, Math.max(6,box.x-hint.offsetWidth/2))+'px';
+  hint.style.top = (box.top>50 ? box.top-hint.offsetHeight-7 : box.bottom+7)+'px';
+}
+for (const map of document.querySelectorAll('.map')) {
+  for (let i=0;i<pages;i++) {
+    const cell = document.createElement('i');
+    cell.dataset.i = i;
+    map.append(cell);
+  }
+  map.onpointerover = e=> { if(e.target.tagName==='I') reveal(e.target); };
+  map.onpointerleave = map.onblur = hideHint;
+  map.onfocus = ()=>reveal(map.firstChild);
+  map.onkeydown = e=>{
+    if (e.key==='Escape') return hideHint();
+    const columns = getComputedStyle(map).gridTemplateColumns.split(' ').length;
+    const delta = {ArrowDown:columns,ArrowUp:-columns,ArrowLeft:-1,ArrowRight:1}[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const index = Number(focused?.dataset.i || 0) + delta;
+    reveal(map.children[Math.max(0,Math.min(pages-1,index))]);
+  };
+}
+window.addEventListener('scroll',hideHint);
+window.addEventListener('resize',hideHint);
+function paint(id, label, visits) {
+  const map = $(id);
+  map.setAttribute('aria-label',label+' · '+visits.size+' / '+pages+t(' pages. Use arrow keys to inspect.',' 頁。請以方向鍵查看。'));
+  for (const cell of map.children) cell.className = '';
+  let i = 0;
+  for (const [page, status] of visits) {
+    const el = map.children[page];
+    el.className = status;
+    el.style.setProperty('--wait',i++*3+'ms');
+  }
+}
+$('replay').onclick = ()=>{
+  clearTimeout(timer);
+  const visual = $('visual');
+  visual.classList.remove('play');
+  void visual.offsetWidth;
+  visual.classList.add('play');
+  timer = setTimeout(()=>visual.classList.remove('play'),1400);
+};
+
+let result = [], offset = 0;
+const limit = 6;
+function table() {
+  const end = Math.min(offset+limit,result.length);
+  $('rows').replaceChildren();
+  for (let j=offset;j<end;j++) {
+    const {id,b,t:total} = result[j];
+    const tr = $('rows').insertRow();
+    for (const value of [id,b,total]) tr.insertCell().textContent = value;
+  }
+  if (!result.length) {
+    const td = $('rows').insertRow().insertCell();
+    td.colSpan = 3;
+    td.textContent = t('No matching orders','沒有符合條件的訂單');
+  }
+  text('range', (end ? num(offset+1)+'–'+num(end) : '0')+' / '+num(result.length));
+  $('prev').disabled = offset===0;
+  $('next').disabled = end===result.length;
+}
+$('prev').onclick = ()=>{offset -= limit; table();};
+$('next').onclick = ()=>{offset += limit; table();};
+function tab(showRows) {
+  $('pipeline').hidden = showRows;
+  $('results').hidden = !showRows;
+  pressed($('planBtn'),!showRows);
+  pressed($('resultsBtn'),showRows);
+}
+$('planBtn').onclick = ()=>tab(false);
+$('resultsBtn').onclick = ()=>tab(true);
+function route(id, nodes) {
+  const el = $(id);
+  el.replaceChildren();
+  nodes.forEach(([title,detail],i)=>{
+    const node = document.createElement('div');
+    node.className = i ? 'node' : 'node first';
+    const h = document.createElement('strong'), s = document.createElement('small');
+    h.textContent = title;
+    s.textContent = detail;
+    node.append(h,s);
+    el.append(node);
+  });
+}
+function explanation(b,min,k,cover,r) {
+  if (!cover && r.lookups) {
+    const n = num(r.lookups), p = r.extra.size;
+    return t(n+(r.lookups===1?' row lookup touched ':' row lookups touched ')+p+' extra table '+(p===1?'page':'pages')+'. Include the missing columns to avoid these reads.',
+      n+' 次回表查詢額外讀取了 '+p+' 頁資料。用索引覆蓋其餘欄位就能省下這些讀取。');
+  }
+  if (!b && !min) return t('Without a filter both paths must visit every entry. This model gives the table and index the same page capacity.',
+    '沒有篩選條件，兩種方案都要讀取所有記錄。此模型中資料頁和索引頁的容量相同。');
+  if (!r.seek) return k[0]==='b' ?
+    t('The index starts with branch_id, but the query covers all branches. Put total_hkd first to skip smaller orders.',
+      '索引先按分店排序，但查詢涵蓋全部分店。把 total_hkd 放在第一位即可略過金額較小的訂單。') :
+    t('There is no minimum total, so the first key cannot narrow this search. Put branch_id first to jump to the selected branch.',
+      '沒有最低金額限制，無法用首個鍵縮小範圍。把 branch_id 放在第一位即可直接找到指定分店。');
+  if (!r.candidates) return t('The search reached the end of the range without a match. The highlighted pages were needed to locate that boundary.',
+    '搜尋已到達範圍盡頭，並沒有符合條件的記錄。亮起的頁面是用來找到邊界的。');
+  if (k[0]==='t' && b) return t('The range on total_hkd mixes branches. The model checks each candidate’s branch. Try branch_id first, then total_hkd.',
+    '金額範圍內包含多間分店，仍要逐筆核對分店。試試把 branch_id 放在 total_hkd 之前。');
+  if (k[0]==='t') return t('Totals are in ascending order. Binary search finds the first qualifying amount, then the range continues to the end.',
+    '訂單按金額遞增排列。二分搜尋找到首筆達標訂單，然後順序讀到末端。');
+  if (k==='b' && min) return t('The index locates the branch but still checks each order total. Add total_hkd as the second key to narrow the range.',
+    '索引找到分店後仍需逐筆核對金額。加入 total_hkd 作為第二個鍵可進一步縮小範圍。');
+  if (!min) return t('All orders for this branch sit together in the index. The search stops when the branch changes.',
+    '此分店的所有訂單在索引內連續排列。讀到下一間分店時就會停止搜尋。');
+  return t('Within each branch, orders are sorted by total. The seek skips smaller orders and stops at the next branch.',
+    '每間分店的訂單都按金額排列。搜尋可略過金額較小的訂單，在下一間分店前停止。');
+}
+const full = new Map(Array.from({length:pages},(_,i)=>[i,'hit']));
+function render(change=true) {
+  hideHint();
+  $('visual').classList.remove('play');
+  const branch = Number($('branch').value), min = Number($('minimum').value);
+  const key = $('key').value, cover = $('cover').checked;
+  for (const el of document.querySelectorAll('[data-preset]')) {
+    const [b,m,k,c] = presets[el.dataset.preset];
+    pressed(el, b===branch && m===min && k===key && c===cover);
+  }
+  $('minimum').style.setProperty('--val',(min/10)+'%');
+  text('price','HK$'+num(min));
+  showCode(sqlFor(branch,min,key,cover));
+  const r = execute(branch,min,key,cover);
+  const cost = r.reads.size+r.extra.size;
+  const saving = pages-cost;
+  text('score', saving ? (100*Math.abs(saving)/pages).toFixed(1)+'%' : '0%');
+  $('score').classList.toggle('worse',saving<0);
+  text('outcome', saving>0 ? t('fewer pages with index','索引少讀的頁數') :
+    saving<0 ? t('more pages with index','索引多讀的頁數') : t('same page count','讀取頁數相同'));
+  text('pages',cost);
+  text('unit',t(cost===1?'page':'pages','頁'));
+  text('indexCount',r.reads.size+' / '+pages);
+  text('lookupCount',r.extra.size+' / '+pages);
+  $('lookups').hidden = cover;
+  const name = r.seek ? t('Index seek','索引搜尋') : t('Index scan','索引掃描');
+  text('name',name);
+  text('insight',explanation(branch,min,key,cover,r));
+  paint('fullMap',t('Table scan','全表掃描'),full);
+  paint('indexMap',t('Index pages','索引頁'),r.reads);
+  paint('lookupMap',t('Table lookups','回表讀取'),r.extra);
+  result = r.rows;
+  if (change) offset = 0;
+  table();
+  text('count',num(result.length));
+  text('confirmed',r.same ? t('Identical rows','結果相同') : t('Mismatch','結果不同'));
+  $('match').querySelector('svg').style.visibility = r.same ? 'visible' : 'hidden';
+  const rowLabel = n=>num(n)+t(n===1?' row':' rows',' 筆');
+  const filter = n=>[t('Filter','篩選'),num(n)+t(' removed',' 筆剔除')];
+  const output = n=>[t('Result','結果'),rowLabel(n)];
+  route('scanRoute',[[t('Table scan','全表掃描'),rowLabel(N)],filter(N-result.length),output(result.length)]);
+  route('seekRoute',[[name,num(r.candidates)+t(r.candidates===1?' entry':' entries',' 筆候選')],
+    cover ? filter(r.candidates-r.returned) : [t('Row lookups','回表查詢'),rowLabel(r.lookups)],
+    output(r.returned)]);
+}
+function apply([b,m,k,c]) {
+  $('branch').value = b;
+  $('minimum').value = m;
+  $('key').value = k;
+  $('cover').checked = c;
+  render();
+}
+for (const el of document.querySelectorAll('[data-preset]')) el.onclick = ()=>apply(presets[el.dataset.preset]);
+$('reset').onclick = ()=>apply(presets[0]);
+for (const id of ['branch','minimum','key','cover']) $(id).oninput = ()=>render();
+$('notes').onclick = ()=>$('model').showModal();
+$('close').onclick = ()=>$('model').close();
+for (const el of document.querySelectorAll('[data-zh]')) el.dataset.en = el.textContent;
+function language(chinese) {
+  zh = chinese;
+  document.documentElement.lang = zh ? 'zh-Hant' : 'en';
+  pressed($('zh'),zh);
+  pressed($('en'),!zh);
+  for (const el of document.querySelectorAll('[data-zh]')) el.textContent = t(el.dataset.en,el.dataset.zh);
+  for (const el of document.querySelectorAll('[data-tip]')) {
+    el.title = t(...el.dataset.tip.split('|'));
+    el.setAttribute('aria-label',el.title);
+  }
+  const saved = $('branch').value || '2';
+  $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name), i)));
+  $('branch').value = saved;
+  render(false);
+}
+$('en').onclick = ()=>language(false);
+$('zh').onclick = ()=>language(true);
+language(false);
+})();
+</script>
+</body>
+</html>
