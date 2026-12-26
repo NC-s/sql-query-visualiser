@@ -47,3 +47,46 @@ test('read-only plan snapshots work on phones and align with matching simulation
     assert.deepEqual(errors,[]);
   }finally{await b.close();}
 });
+
+test('the featured batch uses the HK$910 dataset and two independent unhinted controls',()=>{
+  const fs=require('node:fs');
+  const state=require('../src/scenarios.js').parse('?scenario=lookup&min=910').state;
+  const report=require('../src/engine.js').dataset(state.size,state.skew).compare(state);
+  const observed=sample.cases.find(c=>c.min===state.min);
+  assert.ok(report.same);
+  assert.equal(report.rows.length,712);
+  assert.equal(observed.rows,report.rows.length);
+  assert.deepEqual(observed.reads,[90,717,6,6]);
+  const actual=fs.readFileSync(resolve(__dirname,'../sql/verify-910.sql'),'utf8');
+  assert.equal(actual,require('../src/sql.js').build({...state,cover:true},report.rows.length).batch);
+  const queries=Array.from(actual.matchAll(/INSERT INTO @(\w+)\nSELECT[^;]+;/g));
+  assert.deepEqual(queries.map(q=>q[1]),['baseline','narrow','covered','automatic']);
+  assert.deepEqual(queries.map(q=>q[0].match(/WITH \(INDEX\((\w+)\)\)/)?.[1]),[undefined,'ix_keys','ix_covered',undefined]);
+  for(const [query] of queries)assert.match(query,/branch_id = 2\s+AND total_hkd >= 910/);
+  assert.match(actual,/DECLARE @expected int = 712/);
+  assert.equal((actual.match(/EXCEPT SELECT/g)||[]).length,6);
+});
+
+test('downloaded SQL follows the recording and disappears for local plans',async()=>{
+  const fs=require('node:fs');
+  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined});
+  try{
+    const page=await browser.newPage({offline:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+    page.setDefaultTimeout(8000);
+    // Different simulator settings must not leak into the recorded sample.
+    await page.goto(pathToFileURL(resolve(__dirname,'../index.html')).href+'?section=compare&capture=910&branch=4&min=180');
+    for(const minimum of [910,500]){
+      if(minimum===500)await page.locator('#comparePrices button').first().click();
+      assert.match(await page.innerText('#exportBatch'),new RegExp(String(minimum)));
+      const [download]=await Promise.all([page.waitForEvent('download'),page.click('#exportBatch')]);
+      assert.equal(download.suggestedFilename(),'verify-'+minimum+'.sql');
+      const expected=resolve(__dirname,minimum===910?'../sql/verify-910.sql':'../sql/verify.sql');
+      assert.equal(fs.readFileSync(await download.path(),'utf8'),fs.readFileSync(expected,'utf8'));
+      assert.match(await page.innerText('#labControl'),minimum===910?/90 reads.*6 reads/:/90 reads.*16 reads/);
+    }
+    await page.setInputFiles('#planFileB',resolve(__dirname,'fixtures/synthetic-operators.sqlplan'));
+    await page.locator('#exportBatch').waitFor({state:'hidden'});
+    await page.click('#clearImports');
+    assert.ok(await page.isVisible('#exportBatch'));
+  }finally{await browser.close();}
+});

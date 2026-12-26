@@ -2,164 +2,53 @@
 
 [Open the demo](https://nc-s.github.io/sql-query-visualiser/) · [Compare the HK$910 plans](https://nc-s.github.io/sql-query-visualiser/?lang=en&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered) · [繁體中文](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered)
 
-**The same 712 orders took 717 source logical reads with a non-covering index and 6 with a covering index.** A SQL Server 2022 Developer capture on 32,768 synthetic orders shows why. The first plan needed 5 seek reads and 712 RID lookup reads. Including `order_id` eliminated the lookups. These counts describe one workload and cannot predict a latency improvement.
+**Why did an index seek cost more reads than a table scan?** The query needed the order ID for 712 Mong Kok orders of HK$910 or more. The key-only index could filter by branch and total, but each match required another trip to the heap for its ID.
 
-![Recorded SQL Server plans, measured source reads, row estimates and the cost of a wider index](docs/comparison.webp)
+| Access path | Source logical reads | What the plan did |
+| --- | ---: | --- |
+| Heap before indexing | 90 | Scanned 32,768 synthetic orders |
+| Forced key-only index | 717 | 5 seek reads plus 712 RID lookup reads |
+| Forced covering index | 6 | Read `order_id` directly via `INCLUDE` |
+| Optimiser choice with both indexes | 6 | Used an index seek without an index hint |
 
-The table scan needed only 90 reads. Why did the simulation favour the non-covering index? It counted distinct pages and SQL Server counted repeated visits too. Follow the 30-second tour to watch the model cross over at HK$900 → HK$910 and compare the measured plans.
+All four queries returned the same rows. These are [recorded measurements](src/measurements.json) from one SQL Server 2022 Developer run (16.0.4335.5). The two `INDEX` hints isolate the cost of lookups. The figures measure logical reads, including repeated page visits. They cannot predict a production speedup.
 
-Open [index.html](index.html) from a downloaded copy in a browser. The whole demo runs locally with synthetic data. It needs no database, sign-in, server or build. The button marked **繁中** switches to Traditional Chinese.
+![HK$910 comparison showing the two forced indexes, the controls and the SQL download](docs/comparison.webp)
 
-Choose **30s tour** from the top of the page or directly in Compare. If you have a local file open in A or B, the last step uses the recorded table to preserve your imported comparison. **Engineering notes** explains the trade-offs. Press **?** for keyboard shortcuts.
+## Reproduce the comparison
 
-Press **T** to start the tour, **N** for engineering notes or **L** to copy the current setup. During the tour, use **Space** to pause or resume, **←** and **→** to move between steps and **Esc** to exit. Select **Keyboard shortcuts** to disable page shortcuts. The tour runs on the actual controls and leaves the example open for editing.
+- **Browser** · Open [index.html](index.html) locally and press **T** for the 30-second tour. The page model counts distinct pages, so it favours the key-only index at HK$910. Compare the recorded reads to see why the two rankings differ. No sign-in or database is required.
+- **SQL Server** · Run [verify-910.sql](sql/verify-910.sql) once with **F5** in a fresh SSMS test session with SHOWPLAN permission and **Include Actual Execution Plan** off. The batch creates temporary data, verifies all four result sets and reports 712 matches. Check `#NcsQueryLabOrders` under **Messages**. Plans and reads can vary by instance. [verify.sql](sql/verify.sql) retains the HK$500 example.
 
-| Section | What to inspect |
-| --- | --- |
-| Simulation | Distinct pages, exact order IDs, the index key and the cost of writes |
-| SQL Server Results | Twelve recorded execution plans and a local ShowPlan inspector |
-| Compare | Two plans side by side, including private imports, operator changes and row estimate gaps |
+## How it works
 
-## A two-minute walkthrough
-
-![Simulation of the 4,027 matching orders at HK$500, with 256, 36 and 292 distinct pages touched](docs/simulation.webp)
-
-1. Start with **Targeted seek**. Compare the table scan with an index on branch and total that also includes the order ID.
-2. Select **Non-covering**. The same query now fetches orders from all 256 table pages in addition to 36 index pages. **Same IDs** confirms that the results agree.
-3. Choose **Pin design**, then **Covering**. The pinned design is compared with your next design using the same filters and dataset.
-4. Open **Dataset** in the query builder. Change the branch distribution or number of orders to see how selectivity changes.
-5. In **Write cost**, update order totals with two additional indexes. Inspect the counting assumptions before interpreting the numbers.
-
-Choose **Index lab** to step through five worked examples, starting with 7,994 lookups and 3,967 rows removed by a residual filter. Use **Back** to revisit a decision. In step 5 set **Other indexes** to **None** or use **Remove extras**. Compare 4,000 → 2,000 entry edits and 32,000 → 24,000 field bytes, then choose **Finish**. Of the two extra indexes, only the one on total needs updating. Other setting changes leave the exercise.
-
-## Find the tipping point
-
-Open **Tipping point** below the plan. The amber curve shows all 101 minimum totals at HK$10 intervals. The dashed line is the table scan. Drag across the chart, use the arrow keys or choose one of the two amounts. The query builder, maps, results, generated SQL and share link follow the selected minimum. **Zoom in** isolates the crossover.
-
-| Mong Kok minimum | Matching orders | Index pages | Heap pages | Non-covering pages | Scan pages |
-|---|---|---|---|---|---|
-| HK$900 | 815 | 11 | 246 | 257 | 256 |
-| HK$910 | 712 | 11 | 242 | 253 | 256 |
-
-With 32,768 retail orders and branch first, the higher minimum skips four more heap pages. The index now touches fewer pages than a scan. These points bracket a change in this simulation only. SQL Server chooses a plan using its own estimates and costs. Try a branch-only key to see a flat curve when the total filter runs after lookup.
-
-## Share a scenario
-
-When using the offline file, select **Load setup** and paste a query from this demo. This reloads the file and clears local imports. On a hosted copy, **Copy setup** copies the full scenario URL. The offline version provides just the query so it never shares your local path.
-
-| Query | Opens |
-|---|---|
-| `?lang=zh-Hant&scenario=lookup` | Non-covering index in Traditional Chinese |
-| `?lang=en&scenario=filter` | Branch-only index with a post-lookup filter |
-| `?scenario=prefix` | All branches with no predicate on the first key |
-| `?scenario=writes` | Maintenance costs for 1,000 order updates |
-| `?step=5&extras=0` | Guided write comparison after removing both extras |
-| `?scenario=lookup&min=900` | Just before the simulated crossover |
-| `?lang=zh-Hant&step=1` | First step in the guided optimisation |
-| `?scenario=lookup&min=910&section=recorded` | Recorded non-covering plan with 717 source reads |
-| `?section=compare&planA=baseline&planB=covered` | Recorded heap scan alongside the covering index |
-| `?min=910&view=results&page=2&zoom=1` | Orders 7–12 at HK$910 with the crossover in focus |
-
-The query preserves the language, filters, current section, simulation tab, results page, curve zoom, pinned design and built-in plans. If an import is open, the link reopens the last built-in choice for that slot. Raw files, filenames, imported statements and counters never enter the link.
-
-## Recorded plans
-
-In **SQL Server Results**, choose a minimum and select any of the four plans. Thresholds follow the simulation in both directions when the dataset and query match the capture. Selecting a covering or non-covering plan updates the simulated index choice. A scan or optimiser selection changes only the inspector.
-
-The captures use 32,768 retail orders, Mong Kok, the branch then total key and a minimum of HK$500, HK$900 or HK$910. Other settings show a separate example. **Load recorded preset** explicitly applies that example to the simulation. The recorded measurements stay fixed.
-
-A local SQL Server 2022 Developer 16.0.4335.5 instance ran the lab against 32,768 seeded synthetic orders in tempdb. All four statements returned identical rows at each threshold. The columns count source-table logical reads from STATISTICS IO.
-
-| Minimum | Rows | Heap scan | Non-covering | Covering | Optimiser choice |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| HK$500 | 4,027 | 90 | 4,041 | 16 | 16 |
-| HK$900 | 815 | 90 | 820 | 6 | 6 |
-| HK$910 | 712 | 90 | 717 | 6 | 6 |
-
-The first non-covering plan performed 14 index reads plus 4,027 RID lookups. The simulated crossing between 900 and 910 did not occur in the measured logical reads. Estimated and actual row counts can differ. The source reads exclude inserts into the result table variables. Statement timings include that work. Each capture is one observation on this instance. It gives no guarantee about latency elsewhere.
-
-### Compare two plans
-
-**Model 1,000 inserts** opens a separate write comparison for the recorded branch and threshold with no extra indexes. Including the four-byte order ID raises the modelled leaf field payload from 8,000 to 12,000 bytes. Choose **Update total** to see a key change remove and reinsert entries. These figures omit locators, logs, page splits and allocation overhead.
-
-1. Choose **Compare** or press **C**. The initial pair shows the non-covering and covering indexes. Look for the RID Lookup and Nested Loops in A. On phones the summary table compares A and B above each tree. The read summary stays visible as you inspect the operators on portrait screens.
-2. Switch to HK$910. Source logical reads drop from 717 to 6 for the same 712 orders. The 713 reads on Table Insert belong to result capture and are excluded from both totals. The estimate of 1,451.63 rows exceeds the actual count by a factor of 2.04. Amber marks gaps of at least 2× and cases where only one count is zero. A RID Lookup with one estimated row per execution and 712 rows in 712 executions is on estimate.
-3. To check your own pair, use **Import A** and **Import B**. Each accepts a local .sqlplan or XML file up to 8 MiB and has its own statement selector. Verify the query, data and filters in SSMS. A private plan provides operator counters. The source IO totals in the summary are available only for built-in captures.
-4. **Clear A** or **Clear B** returns one side to its built-in plan. **Clear all imports** also removes the separate inspector import. Reloading the page discards all imported data.
-
-### Optional local recapture
-
-Use Python 3.10+, python-tds, Node.js and Playwright. Use a local test login with English messages and SHOWPLAN on tempdb. The helper connects only to the loopback interface. It prompts for a password if LAB_SQL_PASSWORD is unset. Choose a fresh private directory outside the checkout. Keep raw XML private.
-
-```sh
-python3 -m pip install python-tds
-python3 scripts/capture.py --port 1433 --user lab_reader --out ../private-plans
-node scripts/summarise.cjs ../private-plans > ../comparison.json
+```mermaid
+flowchart LR
+  A["Seeded orders and filters"] --> B["Browser page model"]
+  A --> C["Generated SQL"]
+  C -->|Run in SQL Server| D["Recorded operator counters"]
+  B --> E["Comparison"]
+  D --> E
 ```
 
-Compare that summary with `src/measurements.json`. Only numeric fields, recognised operators, fixed labels, runtime flags and the engine version are used. The summary tool checks operator reads against the source IO messages and verifies the root row counts for each plan. Keep the recorded file and its interpretation together when updating the example.
+[Lab guide](docs/guide.md) · [Architecture](docs/architecture.md) · [Design decisions](docs/design-decisions.md)
 
-## Compare with SQL Server
+Imported execution plans stay in the browser tab. Shared links include only supported settings and built-in plan IDs. Keep raw plans private because they can contain SQL text and object names.
 
-[sql/verify.sql](sql/verify.sql) is a standalone SQL Server batch for the default example. **Copy batch** in the app generates the corresponding batch for the current data and query. The browser does not execute it.
+## Verify the build
 
-1. Use a fresh SQL Server 2016+ test session with permission to execute the statements, create local temporary tables and use SHOWPLAN. In SQL Server Management Studio keep **Include Actual Execution Plan** off. Ctrl+M toggles it.
-2. Run the complete batch once with F5. It seeds a connection-local heap. Each of four INSERT…SELECT statements enables STATISTICS IO, TIME and XML for its own measurement. Setup, verification and index builds are outside those blocks.
-3. Confirm that the default batch reports 32,768 source rows, 4,027 matching orders and agreement across all four result sets. A mismatch raises an error. The batch drops its own heap. Disconnecting also releases local temporary objects.
-4. In **Messages** read logical reads for `#NcsQueryLabOrders` under each statement. Distinguish execution time from compile time. Each statement includes the cost of capturing its results in a table variable.
-5. Open each of the four XML result cells and save the plan separately as a `.sqlplan` or `.xml` file. Under **Actual Execution Plan** choose **Import .sqlplan or XML**. Use **Compare this plan as A** to reuse that selection in the comparison. If a tour or card opens a recording, **Restore import** returns to the local inspection.
-
-| Lab statement | Source access to inspect |
-|---|---|
-| 1 · Before indexing | Heap scan |
-| 2 · Forced key-only | Index access and any RID lookup for columns absent from the index |
-| 3 · Forced covering | Index access with all projected columns available |
-| 4 · After indexing | The optimiser's choice among available paths |
-
-Treat the table as an inspection guide. The imported operator tree supplies the observed choices. The actual rows column sums executions. Compare the per-execution estimate with that total divided by the execution count. The viewer skips this calculation when counters are incomplete, the operator never ran or it reports multiple threads. A dash means the file lacks a complete counter. Recorded zeroes remain visible. A plan without runtime counters can still show estimates. Keep raw plans private because they can contain SQL text, parameters and object names. The viewer shows only recognised operator names, numeric counters, generated statement labels and tree references. **Clear plan** discards the inspector import. Any copies in the comparison have separate controls. A reload or a shared URL carries no imported data.
-
-The simulated distinct pages and write counters are educational units. Real engine statistics depend on the actual access plan, row layout and cache activity. The browser's write model is separate from the four SQL read comparisons.
-
-## Build and test
-
-Node.js 20+ is sufficient for deterministic builds and model tests. Run commands from this directory.
+With Node.js 20+ run the following commands from the repository root. If Chromium is already installed, set `CHROME` to its executable path and skip the browser download.
 
 ```sh
-node scripts/build.cjs
-node scripts/build.cjs --check
-node --test tests/unit.test.cjs
-```
-
-The optional browser suite requires Playwright and its Chromium browser, or an installed Chromium binary specified in the `CHROME` environment variable.
-
-```sh
-npm install --no-save --package-lock=false playwright
+npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
-node --test --test-concurrency=2 tests/*.test.cjs
+node scripts/check.cjs
 ```
 
-The 21 tests include 756 combinations of filters and checks of all twelve SQL Server recordings against operator counters. The browser tests follow the tour in both languages, switch between recorded plans and local imports, verify mobile summary placement and check the 1,000-insert handoff. The hosted-link regression serves the built file through a local Playwright route. Recapturing SQL Server plans is an independent optional step.
-
-Read [Architecture](docs/architecture.md) and [Design decisions](docs/design-decisions.md) for model assumptions and trade-offs.
+**23 tests passed** in the local Node.js and Chromium run. The checks cover 756 filter combinations, 12 recorded plans, SQL downloads, private imports, both languages and mobile layouts. They verify generated files against source. SQL Server execution is a separate step. After editing the source, rebuild with `node scripts/build.cjs`.
 
 ## 繁體中文
 
-[直接開啟旺角 HK$910 對照](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered)。30 秒導覽會放大 HK$900 至 HK$910 的臨界點，再並列實測結果。手機直向捲動時，來源讀取摘要會保留在畫面上方。按「比較 1,000 次新增的寫入成本」可核對模擬索引欄位的寫入量由 8,000 增至 12,000 位元組。
+[開啟旺角 HK$910 對照](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered) 或下載後開啟 `index.html`，按 **T** 跟隨導覽。兩個指定索引的查詢都傳回 712 筆訂單。非覆蓋索引需要逐筆回表，邏輯讀取共 717 次。覆蓋索引包含訂單編號，只讀取 6 次。全表掃描讀取 90 次，建立兩個索引後由 SQL Server 自行選擇則讀取 6 次。
 
-在「SQL Server 實測」選 HK$500、HK$900 或 HK$910，再點選四個實測方案之一查看運算子。測試採用 SQL Server 2022 Developer 及合成資料，每組只量度一次。模擬頁數在 HK$900 至 HK$910 之間出現交叉，實際讀取則是兩個門檻都由覆蓋索引佔優。
-
-下載後用瀏覽器開啟 `index.html`，按「繁中」和「30 秒導覽」。兩個索引方案與全表掃描會比對每一個訂單編號。在「調整查詢」切換資料量與分布，再到「寫入成本」比較維護代價。
-
-頁數代表模擬中觸及的不同頁面。若要在 SQL Server 驗證，按「複製測試批次」，在新的測試連線執行整個批次，對照四次查詢的實際統計。批次僅建立本機暫存資料表和資料表變數。
-
-在「索引練習」第五步選擇「移除額外索引」，比較項目變動由 4,000 降至 2,000 和欄位位元組由 32,000 降至 24,000，然後按「完成」。在「查詢臨界點」切換 HK$900 與 HK$910，非覆蓋索引由 257 頁降至 253 頁，全表掃描維持 256 頁。這個交叉點只適用於此模擬。
-
-旺角、32,768 筆一般零售訂單、索引先按分店再按金額排序，而且門檻為 HK$500、HK$900 或 HK$910 時，模擬與實測會同步選擇門檻。其他設定會顯示獨立範例。按「套用此實測設定」才會取代模擬查詢。
-
-在 HK$910 比較同樣的 712 筆訂單，非覆蓋索引需讀取 717 次，覆蓋索引只需 6 次。Table Insert 的 713 次讀取屬於寫入結果，兩邊的來源讀取總數均已排除。若匯入的計劃顯示不同的根節點列數，請先核對查詢及篩選條件。
-
-按「對照」或 C 鍵，並列比較兩個計劃。用「匯入 A」和「匯入 B」分別選擇本機檔案，每個上限 8 MiB。琥珀色標記代表每次估計列數與每次平均實際列數相差至少兩倍，或只有一方為零。缺少數據、未執行或多執行緒時不計算差距。「清除所有匯入檔案」可同時清除兩側及檢視器的資料。
-
-在 SSMS 使用有 SHOWPLAN 權限的測試連線，保持「包括實際執行計劃」關閉。批次會分別擷取四個查詢的 STATISTICS IO、TIME 和 XML。把四個 XML 結果分別另存為 .sqlplan 或 .xml，逐一匯入「實際執行計劃」。查看來源運算子的估計與實際列數、邏輯讀取、CPU 和經過時間。「—」代表檔案沒有完整數據。只在瀏覽器內分析，分享連結不會包含匯入內容。
-
-The **NC-s / Portfolio** link opens the existing public projects section in a new tab in the selected language. The link contains no local file path or scenario data. Running the demo itself needs no network access.
+按「下載 HK$910 測試 SQL」或使用[測試批次](sql/verify-910.sql)，即可在 SSMS 測試連線一次驗證四組結果。以上數字來自單次合成資料實測，無法直接推算正式環境的延遲。詳見[操作指南](docs/guide.md#繁體中文)。

@@ -10,7 +10,7 @@
 6. `src/companion.js` operates existing controls for the timed tour, keyboard help and notes.
 7. `src/sql.js` emits a self-contained SQL Server batch. Its public entry point checks every parameter again before interpolation.
 
-`scripts/build.cjs` combines these sources with `src/layout.html` and the stylesheets `src/styles.css` and `src/companion.css` to produce a standalone `index.html`. The same builder writes `sql/verify.sql` from the default query. The generated files contain no machine-specific paths or timestamps.
+`scripts/build.cjs` combines these sources with `src/layout.html` and the stylesheets `src/styles.css` and `src/companion.css` to produce a standalone `index.html`. The same builder generates `sql/verify.sql` for the default HK$500 query and `sql/verify-910.sql` for the featured experiment. The comparison view can export a four-statement batch for any of the three built-in thresholds. The export takes its inputs from the selected recording and never serialises an imported plan. The generated files contain no machine-specific paths or timestamps.
 
 ## Data and access paths
 

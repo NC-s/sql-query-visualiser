@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+test-results/
+playwright-report/
+.env
+.env.*
+*.log
+# Keep personal execution plans outside source control.
+*.sqlplan
+*.xml
+!tests/fixtures/synthetic-operators.sqlplan
+!tests/fixtures/synthetic-invalid.xml
+private-plans/
+comparison.json
