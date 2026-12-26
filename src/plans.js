@@ -504,6 +504,38 @@ const QueryPlans=(()=>{
       list.replaceChildren(fragment);
       list.scrollTop=0;
     }
+    function drawEvidence(){
+      const sample=cases[capture];
+      const peak=Math.max(...sides.map(s=>sample.reads[s.builtIn]));
+      text('recordedContext',t('Measured reads · Mong Kok · '+format(sample.size)+' synthetic orders',
+        '實測邏輯讀取 · 旺角 · '+format(sample.size)+' 筆合成訂單'));
+      $('readBars').replaceChildren();
+      for(const {id,builtIn} of sides){
+        const reads=sample.reads[builtIn];
+        const item=make('div','barLine');
+        const track=make('span','barTrack');
+        track.setAttribute('aria-hidden','true');
+        track.style.setProperty('--share',100*reads/peak+'%');
+        item.append(make('span',null,id+' · '+t(...labels[builtIn])),track,make('b',null,format(reads)));
+        $('readBars').append(item);
+      }
+      const narrow=sample.plans[1];
+      const seek=narrow.nodes.find(n=>n.op==='Index Seek').reads;
+      const lookup=narrow.nodes.find(n=>n.op==='RID Lookup').reads;
+      text('seekExplanation',sides.some(s=>s.builtIn===1)?
+        t('Non-covering · '+format(seek)+' seek reads + '+format(lookup)+' RID lookup reads. Including order_id removes the lookups.',
+          '非覆蓋索引 · 搜尋讀取 '+format(seek)+' 次，另有 '+format(lookup)+' 次 RID 回表讀取。包含 order_id 可省去回表。'):
+        t('Logical reads include repeated page visits. The simulation counts distinct pages. Neither predicts latency.',
+          '邏輯讀取會計入重複讀取。模擬只計不同頁數，兩者都不能預測延遲。'));
+      const workload={...QueryScenarios.make('seek'),batch:1000};
+      const [thin,wide]=[false,true].map(cover=>format(QueryEngine.writes(workload,cover).bytes));
+      text('writeHint',t('Model · Adding order_id raises the index payload from '+thin+' to '+wide+' bytes per 1,000 inserts.',
+        '模擬 · 索引加入 order_id 後，每新增 1,000 筆訂單的索引欄位寫入量由 '+thin+' 增至 '+wide+' 位元組。'));
+      const estimate=current(sides[0]).rows;
+      const factor=format(Number((estimate/sample.rows).toFixed(2)))+'×';
+      text('estimateReason',t('The estimate of '+format(estimate)+' rows is '+factor+' the result. Check branch and amount statistics.',
+        '估計 '+format(estimate)+' 列，相當於實際列數的 '+factor+'。請檢查分店及金額的統計資料。'));
+    }
     let previousPair=[];
     function describePair(){
       updateClear();
@@ -553,24 +585,28 @@ const QueryPlans=(()=>{
       const [a,b]=sides.map(s=>current(s).nodes[0].actual);
       const mismatch=a!==null && b!==null && a!==b;
       $('pairSummary').classList.toggle('different',mismatch);
+      $('pairEvidence').hidden=Boolean(imports.length);
+      $('pairSummary').classList.toggle('recorded',!imports.length);
       if(imports.length){
         text('pairImpact',mismatch?
           t('Different root row counts · '+format(a)+' → '+format(b)+'. Check the queries before comparing costs.',
             '根節點列數不同 · '+format(a)+' → '+format(b)+'。請先核對查詢，再比較成本。'):
           t('Source totals are available only for the built-in recordings.','只有內建實測記錄附有來源讀取總數。'));
       }else{
+        drawEvidence();
         const [first,last]=sides.map(slot=>cases[capture].reads[slot.builtIn]);
         const delta=last-first;
         const difference=delta===0?t('No change','不變'):delta<0?
           t(format(-delta)+' fewer reads','減少 '+format(-delta)+' 次讀取'):
           t(format(delta)+' more reads','增加 '+format(delta)+' 次讀取');
-        text('pairImpact',t('Source logical reads · ','來源邏輯讀取 · ')+format(first)+' → '+format(last)+' · '+difference);
+        text('pairImpact',t('Source logical reads · ','來源邏輯讀取 · ')+format(first)+' → '+format(last)+' · '+difference+
+          t(' · Same '+format(a)+' orders',' · 同樣 '+format(a)+' 筆訂單'));
       }
       text('operatorDiff',diff.length?t('Operator counts (A → B) · ','運算子數目（A → B）· ')+diff.join(' · '):
         t('A and B have the same counts for recognised operators. Check the tree and row estimates below.',
           'A 和 B 已識別的運算子數量相同。請比較下方的樹狀結構及估計列數。'));
     }
-    return {sync,write};
+    return {sync,write,recordedMinimum:()=>cases[capture].min};
   }
   return {parse,view,rowGap};
 })();

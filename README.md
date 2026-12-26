@@ -1,10 +1,16 @@
 # SQL Query Visualiser
 
-The same 4,027 orders can touch **256, 36 or 292 distinct simulated pages**. Explore which index columns make the difference, then try changing the filters and the cost of maintaining each design.
+[Open the demo](https://nc-s.github.io/sql-query-visualiser/) · [Compare the HK$910 plans](https://nc-s.github.io/sql-query-visualiser/?lang=en&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered) · [繁體中文](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered)
+
+**The same 712 orders took 717 source logical reads with a non-covering index and 6 with a covering index.** A SQL Server 2022 Developer capture on 32,768 synthetic orders shows why. The first plan needed 5 seek reads and 712 RID lookup reads. Including `order_id` eliminated the lookups. These counts describe one workload and cannot predict a latency improvement.
+
+![Recorded SQL Server plans, measured source reads, row estimates and the cost of a wider index](docs/comparison.webp)
+
+The table scan needed only 90 reads. Why did the simulation favour the non-covering index? It counted distinct pages and SQL Server counted repeated visits too. Follow the 30-second tour to watch the model cross over at HK$900 → HK$910 and compare the measured plans.
 
 Open [index.html](index.html) from a downloaded copy in a browser. The whole demo runs locally with synthetic data. It needs no database, sign-in, server or build. The button marked **繁中** switches to Traditional Chinese.
 
-Choose **30s tour** to watch the simulated crossover and check what SQL Server actually read. **Engineering notes** explains the trade-offs. Press **?** for keyboard shortcuts.
+Choose **30s tour** from the top of the page or directly in Compare. If you have a local file open in A or B, the last step uses the recorded table to preserve your imported comparison. **Engineering notes** explains the trade-offs. Press **?** for keyboard shortcuts.
 
 Press **T** to start the tour, **N** for engineering notes or **L** to copy the current setup. During the tour, use **Space** to pause or resume, **←** and **→** to move between steps and **Esc** to exit. Select **Keyboard shortcuts** to disable page shortcuts. The tour runs on the actual controls and leaves the example open for editing.
 
@@ -15,6 +21,8 @@ Press **T** to start the tour, **N** for engineering notes or **L** to copy the 
 | Compare | Two plans side by side, including private imports, operator changes and row estimate gaps |
 
 ## A two-minute walkthrough
+
+![Simulation of the 4,027 matching orders at HK$500, with 256, 36 and 292 distinct pages touched](docs/simulation.webp)
 
 1. Start with **Targeted seek**. Compare the table scan with an index on branch and total that also includes the order ID.
 2. Select **Non-covering**. The same query now fetches orders from all 256 table pages in addition to 36 index pages. **Same IDs** confirms that the results agree.
@@ -72,7 +80,9 @@ The first non-covering plan performed 14 index reads plus 4,027 RID lookups. The
 
 ### Compare two plans
 
-1. Choose **Compare** or press **C**. The initial pair shows the non-covering and covering indexes. Look for the RID Lookup and Nested Loops in A. On phones the summary table compares A and B above each tree.
+**Model 1,000 inserts** opens a separate write comparison for the recorded branch and threshold with no extra indexes. Including the four-byte order ID raises the modelled leaf field payload from 8,000 to 12,000 bytes. Choose **Update total** to see a key change remove and reinsert entries. These figures omit locators, logs, page splits and allocation overhead.
+
+1. Choose **Compare** or press **C**. The initial pair shows the non-covering and covering indexes. Look for the RID Lookup and Nested Loops in A. On phones the summary table compares A and B above each tree. The read summary stays visible as you inspect the operators on portrait screens.
 2. Switch to HK$910. Source logical reads drop from 717 to 6 for the same 712 orders. The 713 reads on Table Insert belong to result capture and are excluded from both totals. The estimate of 1,451.63 rows exceeds the actual count by a factor of 2.04. Amber marks gaps of at least 2× and cases where only one count is zero. A RID Lookup with one estimated row per execution and 712 rows in 712 executions is on estimate.
 3. To check your own pair, use **Import A** and **Import B**. Each accepts a local .sqlplan or XML file up to 8 MiB and has its own statement selector. Verify the query, data and filters in SSMS. A private plan provides operator counters. The source IO totals in the summary are available only for built-in captures.
 4. **Clear A** or **Clear B** returns one side to its built-in plan. **Clear all imports** also removes the separate inspector import. Reloading the page discards all imported data.
@@ -125,14 +135,16 @@ The optional browser suite requires Playwright and its Chromium browser, or an i
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
-node --test tests/*.test.cjs
+node --test --test-concurrency=2 tests/*.test.cjs
 ```
 
-The tests exercise JavaScript, SQL generation, browser interactions, accessibility controls, locale changes and responsive layouts. The measured examples are checked independently against the execution counters.
+The 21 tests include 756 combinations of filters and checks of all twelve SQL Server recordings against operator counters. The browser tests follow the tour in both languages, switch between recorded plans and local imports, verify mobile summary placement and check the 1,000-insert handoff. The hosted-link regression serves the built file through a local Playwright route. Recapturing SQL Server plans is an independent optional step.
 
 Read [Architecture](docs/architecture.md) and [Design decisions](docs/design-decisions.md) for model assumptions and trade-offs.
 
 ## 繁體中文
+
+[直接開啟旺角 HK$910 對照](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered)。30 秒導覽會放大 HK$900 至 HK$910 的臨界點，再並列實測結果。手機直向捲動時，來源讀取摘要會保留在畫面上方。按「比較 1,000 次新增的寫入成本」可核對模擬索引欄位的寫入量由 8,000 增至 12,000 位元組。
 
 在「SQL Server 實測」選 HK$500、HK$900 或 HK$910，再點選四個實測方案之一查看運算子。測試採用 SQL Server 2022 Developer 及合成資料，每組只量度一次。模擬頁數在 HK$900 至 HK$910 之間出現交叉，實際讀取則是兩個門檻都由覆蓋索引佔優。
 

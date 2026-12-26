@@ -629,3 +629,35 @@ header.lab-head{--nav-accent:var(--lime);background:#101416;border-bottom-color:
   .pairSummary{padding:8px 10px;margin:9px 0}
 }
 .nc-touring .gateways{position:static}
+
+/* Present measured source reads separately from the distinct-page model. */
+#tourFromCompare,#modelWrites{color:var(--lime);border-color:#46573e;background:#1c2920}
+#tourFromCompare{min-height:40px}
+#pairEvidence{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;padding:15px;background:#101418;border:1px solid var(--line);border-radius:10px}
+#pairEvidence h3{font-size:14px;margin:0 0 9px}
+#pairEvidence p{font-size:13px;color:#bccbd5;line-height:1.5;margin:9px 0 0}
+#pairEvidence .decision{border-left:1px solid var(--line);padding-left:20px}
+#modelWrites{margin-top:9px}
+#pairEvidence #writeHint{color:var(--amber);font-size:12px}
+.barLine{display:grid;grid-template-columns:9em 1fr 4em;align-items:center;gap:7px;min-height:23px;color:var(--purple);font-size:13px}
+.barLine+.barLine{color:var(--lime)}
+.barTrack{display:block;background:#252b33;border-radius:3px;height:8px}
+.barTrack::after{content:'';display:block;height:100%;width:var(--share);min-width:1px;border-radius:inherit;background:currentColor}
+.barLine b{font:600 15px var(--mono);text-align:right}
+#planComparison .importHint{margin:12px 0}
+@media(max-width:740px){
+  #planComparison{overflow:visible}
+  #pairEvidence{grid-template-columns:1fr;gap:10px;padding:10px}
+  #pairEvidence .decision{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
+  .barLine{grid-template-columns:8em 1fr 3.3em;font-size:12px}
+  #modelWrites{min-height:40px}
+  #pairSummary.recorded{background:#1c3022}
+  #pairSummary.recorded #operatorDiff{font-size:11px}
+}
+@media(max-width:740px) and (min-height:550px){
+  body:not(.nc-touring) #pairSummary.recorded{position:sticky;top:82px;z-index:3;box-shadow:0 5px 14px #0006}
+  #planComparison :is(.compareSide,button,select){scroll-margin-top:105px}
+}
+@media(max-width:680px) and (min-height:550px){
+  body:not(.nc-touring) #pairSummary.recorded{top:62px}
+}

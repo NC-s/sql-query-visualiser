@@ -36,12 +36,29 @@
     fire(cover ? '[data-preset="seek"]' : '[data-preset="lookup"]')
     setField('#minimum',minimum)
   }
+  function crossover(minimum) {
+    example(900)
+    if (q('#curveMin').max === '1000') fire('#tipZoom')
+    if (minimum === 910) fire('#tipRight')
+    return '#curve'
+  }
+  function finishComparison() {
+    example(910, true)
+    fire('#recordCards button:nth-child(3)')
+    // Keep private imports intact. The same measured pair is available in
+    // the recordings table when a comparison slot is occupied by a local file.
+    if (q('#compareSides button[id^="clearPlan"]:not([hidden])')) return '#evidence'
+    setField('#planChoiceA',1,'change')
+    setField('#planChoiceB',2,'change')
+    fire('#showCompare')
+    return '#pairEvidence'
+  }
   const steps = [
-    [['Same 4,027 orders','同樣 4,027 筆訂單'],['At HK$500, the scan touches 256 pages. A covering index needs only 36 in this model.','門檻為 HK$500。全表掃描觸及 256 頁，覆蓋索引在模型中只需 36 頁。'],()=>{example(500,true);return '.score'}],
-    [['Remove the order ID','移除訂單編號'],['Without order_id in the index, each match needs a lookup. Together the index and table touch 292 distinct pages.','索引沒有 order_id，每筆訂單都要回表。索引與資料表合共觸及 292 個不同頁面。'],()=>{example(500);return '#visual'}],
-    [['Find the crossover','尋找交叉點'],['Raise the minimum from HK$900 to HK$910. The narrow index drops from 257 to 253 pages, just below a scan.','門檻由 HK$900 增至 HK$910。非覆蓋索引觸及的頁數由 257 降至 253，剛好低於全表掃描。'],()=>{example(910);return '#crossing'}],
-    [['Check SQL Server','核對 SQL Server'],['At HK$910, SQL Server recorded 717 logical reads for the narrow index and 90 for a scan. Repeated reads count.','HK$910 實測中，非覆蓋索引有 717 次邏輯讀取，全表掃描有 90 次。重複讀取亦要計算。'],()=>{example(910);fire('#recordCards button:nth-child(2)');return '#recordings'}],
-    [['Cover the query','覆蓋查詢欄位'],['The covering plan returned the same 712 orders with 6 logical reads. Check write cost before adding the index.','覆蓋索引以 6 次邏輯讀取傳回相同的 712 筆訂單。建立索引前，還要比較寫入成本。'],()=>{example(910,true);fire('#recordCards button:nth-child(3)');return '#recordCards'}]
+    [['Same 4,027 orders','同樣 4,027 筆訂單'],['At HK$500 the scan touches 256 distinct pages. A covering index needs 36. Without order_id, lookups raise that to 292.','HK$500 模擬中，全表掃描觸及 256 頁，覆蓋索引只需 36 頁。索引缺少 order_id 時，回表令總數增至 292 頁。'],()=>{example(500);return '.score'}],
+    [['HK$900 · Scan wins','HK$900 · 掃描較少頁'],['The index touches 11 index pages and 246 table pages. Together they exceed the scan by one page.','非覆蓋索引觸及 11 頁索引和 246 頁資料，合共 257 頁，比全表掃描多一頁。'],()=>crossover(900)],
+    [['HK$910 · The model flips','HK$910 · 模擬結果逆轉'],['Four fewer table pages bring the total down to 253. This model counts each page only once.','門檻調高 HK$10，少讀四頁資料，總數降至 253 頁。模擬中每頁只計一次。'],()=>crossover(910)],
+    [['Repeated reads count','重複讀取也要計算'],['SQL Server recorded 5 seek reads and 712 RID lookup reads. The scan took only 90 logical reads.','SQL Server 錄得 5 次索引搜尋讀取及 712 次 RID 回表讀取，全表掃描只需 90 次邏輯讀取。'],()=>{example(910);fire('#recordCards button:nth-child(2)');return '#recordings'}],
+    [['Same 712 orders · 717 → 6 reads','同樣 712 筆訂單 · 717 → 6 次讀取'],['Including order_id removes every RID lookup. A wider index also costs more to store and update.','索引加入 order_id 後，省下所有 RID 回表查詢。索引變闊也會增加儲存及更新成本。'],finishComparison]
   ]
   const create = (tag, cls, parent, text) => {
     const element = document.createElement(tag)
@@ -91,6 +108,7 @@
   const notesTitle = ['Engineering notes','工程筆記']
   const keysTitle = ['Keyboard shortcuts','鍵盤快捷鍵']
   const trigger = control(bar,'quickTour','play',['30s tour','30 秒導覽'],()=>start(0),true)
+  q('#tourFromCompare').onclick=()=>start(0)
   trigger.setAttribute('aria-controls','tourPanel')
   trigger.setAttribute('aria-expanded','false')
   tour.id = 'tourPanel'

@@ -36,9 +36,23 @@ test('offline guided example, notes, keyboard navigation and manual handoff',asy
             && bar.bottom<=innerHeight && document.documentElement.scrollWidth<=innerWidth;
         });
         assert.ok(visible,'tour stage '+step+' at '+width);
-        if(step===1) assert.equal(await page.locator('#wideCost').innerText(),'36');
-        if(step===2) assert.equal(await page.locator('#narrowCost').innerText(),'292');
-        if(step===3) assert.equal(await page.locator('#minimum').inputValue(),'910');
+        if(step===1){
+          assert.equal(await page.locator('#wideCost').innerText(),'36');
+          assert.equal(await page.locator('#narrowCost').innerText(),'292');
+        }
+        if(step===2 || step===3){
+          assert.equal(await page.inputValue('#minimum'),step===2?'900':'910');
+          assert.equal(await page.innerText('#tipIndex'),step===2?'257':'253');
+          assert.equal(await page.innerText('#tipScan'),'256');
+          assert.equal(await page.locator('#curveMin').getAttribute('max'),'940');
+        }
+        if(step===5){
+          assert.equal(await page.locator('.nc-highlight').getAttribute('id'),'pairEvidence');
+          assert.equal(await page.locator('#showCompare').getAttribute('aria-current'),'location');
+          assert.match(await page.innerText('#pairImpact'),/717 → 6.*712/);
+          assert.match(await page.innerText('#estimateReason'),/1,451.63.*2.04×/);
+          assert.deepEqual(await page.locator('#readBars b').allTextContents(),['717','6']);
+        }
         if(step>=4){
           assert.equal(await page.locator('#statement').inputValue(),String(step-3));
           assert.deepEqual(await page.locator('#recordCards strong').allTextContents(),['90','717','6','6']);
@@ -112,4 +126,42 @@ test('restore the actual copied setup offline, reject unrelated input and respec
     assert.ok(await page.locator('#tourPanel').isVisible());
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
+});
+
+test('public comparison, sticky mobile results, modelled inserts and custom pair reset',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const base='https://nc-s.github.io/sql-query-visualiser/';
+    const requests=[];
+    await page.route('**/*',route=>{
+      requests.push(route.request().url());
+      return route.fulfill({path:resolve(__dirname,'../index.html'),contentType:'text/html'});
+    });
+    await page.goto(base+'?lang=en&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered');
+    assert.ok(await page.isVisible('#pairEvidence'));
+    await page.click('#jumpB');
+    const [nav,ribbon,select]=await Promise.all(['.gateways','#pairSummary','#planChoiceB'].map(s=>page.locator(s).boundingBox()));
+    assert.ok(nav.y+nav.height<=ribbon.y && ribbon.y+ribbon.height<=select.y);
+    assert.match(await page.innerText('#seekExplanation'),/5 seek reads \+ 712 RID/);
+    assert.match(await page.innerText('#writeHint'),/8,000.*12,000/);
+    await page.click('#modelWrites');
+    assert.equal(await page.inputValue('#minimum'),'910');
+    assert.equal(await page.inputValue('#batch'),'1000');
+    assert.ok(await page.isVisible('#costTable'));
+    assert.deepEqual(await page.locator('#costTable tr td:last-child').allTextContents(),['0','12,000','8,000']);
+    await page.selectOption('#planChoiceA','3');
+    await page.selectOption('#planChoiceB','0');
+    await page.click('#tourFromCompare');
+    for(let i=0;i<4;i++)await page.click('#tourNext');
+    await page.click('#tourExit');
+    assert.deepEqual(await page.locator('#readBars b').allTextContents(),['717','6']);
+    assert.equal(new URL(page.url()).searchParams.get('section'),'compare');
+    await page.locator('#comparePrices button').first().click();
+    assert.deepEqual(await page.locator('#readBars b').allTextContents(),['4,041','16']);
+    await page.setInputFiles('#planFileA',resolve(__dirname,'fixtures/synthetic-operators.sqlplan'));
+    await page.locator('#pairEvidence').waitFor({state:'hidden'});
+    assert.match(await page.innerText('#compareScope'),/Local plan A/);
+    assert.equal(requests.length,1);
+  }finally{await browser.close();}
 });
