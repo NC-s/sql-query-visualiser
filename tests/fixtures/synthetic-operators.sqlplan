@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic parser test only. These invented counters are NOT SQL Server measurements. -->
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan">
+ <BatchSequence><Batch><Statements>
+  <StmtSimple StatementText="SELECT secret_literal FROM private_table" StatementEstRows="18">
+   <QueryPlan><RelOp NodeId="0" PhysicalOp="Table Scan" EstimateRows="18"/></QueryPlan>
+  </StmtSimple>
+  <StmtSimple StatementText="INSERT INTO @narrow SELECT secret_literal FROM #NcsQueryLabOrders" StatementEstRows="11">
+   <QueryPlan>
+    <QueryTimeStats CpuTime="14" ElapsedTime="10"/>
+    <RelOp NodeId="0" PhysicalOp="Nested Loops" EstimateRows="11">
+     <RunTimeInformation><RunTimeCountersPerThread ActualRows="9" ActualExecutions="1"/></RunTimeInformation>
+     <NestedLoops>
+      <RelOp NodeId="2" PhysicalOp="Index Seek" EstimateRows="1.1E+1">
+       <RunTimeInformation>
+        <RunTimeCountersPerThread Thread="1" ActualRows="5" ActualExecutions="1" ActualLogicalReads="3" ActualElapsedms="8" ActualCPUms="6"/>
+        <RunTimeCountersPerThread Thread="2" ActualRows="4" ActualExecutions="1" ActualLogicalReads="1" ActualElapsedms="7" ActualCPUms="5"/>
+       </RunTimeInformation>
+      </RelOp>
+      <RelOp NodeId="3" PhysicalOp="RID Lookup" EstimateRows="1">
+       <RunTimeInformation><RunTimeCountersPerThread ActualRows="9" ActualExecutions="9" ActualLogicalReads="0" /></RunTimeInformation>
+      </RelOp>
+     </NestedLoops>
+    </RelOp>
+   </QueryPlan>
+  </StmtSimple>
+  <StmtSimple StatementText="SELECT private_table FROM secret_literal">
+    <QueryPlan>
+      <RelOp PhysicalOp="Clustered Index Seek" EstimateRows="0.003"><IndexScan Lookup="true"/></RelOp>
+      <RelOp PhysicalOp="private_table"><RunTimeInformation>
+       <RunTimeCountersPerThread ActualRows="2" ActualLogicalReads="1"/>
+       <RunTimeCountersPerThread ActualRows="1"/>
+      </RunTimeInformation></RelOp>
+    </QueryPlan>
+  </StmtSimple>
+ </Statements></Batch></BatchSequence>
+</ShowPlanXML>

@@ -26,17 +26,28 @@
  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
  <symbol id="arr" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
-<header><div class="frame between">
-  <div class="brand flex"><svg aria-hidden="true" class="logo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 4h15v5H2zm0 9h23v5H2zm0 9h16v5H2zM21 4h9v5h-9zm0 18h9v5h-9z"/></svg>SQL Query Visualiser<span class="badge">NC-s / DATA LAB</span></div>
-  <div class="nav flex"><span class="status flex" data-zh="本機模擬">Local simulation</span>
-   <button class="action text" id="share" data-tip="Copy scenario link|複製情境連結"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span data-zh="複製連結">Copy link</span></button>
-   <button class="action text" id="notes" data-tip="How it works|模型說明"><svg aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
-   <div class="lang flex" aria-label="Language / 語言" role="group"><button id="en" aria-pressed="true" lang="en">EN</button><button id="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
-  </div>
-</div></header>
+<header class="lab-head">
+  <nav class="lab-nav frame" aria-label="NC-s">
+    <a id="portfolio" href="https://nc-s.github.io/?lang=en#projects" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
+      <svg class="lab-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10 16 3l13 7-13 7z" fill="currentColor" fill-opacity=".15"/><path d="m3 16 13 7 13-7M3 22l13 7 13-7"/><path d="m11 10 5-2.8 5 2.8-5 2.7Z" stroke="none" fill="currentColor"/></svg>
+      <strong>NC-s</strong>
+      <span id="backLink" class="lab-back">Portfolio</span>
+      <svg class="exit-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+    </a>
+    <div class="nav-tools">
+      <span class="local-caption" id="localCaption">Local simulation</span>
+      <button type="button" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span id="shareText">Copy setup</span></button>
+      <button id="notes" data-tip="How it works|模型說明"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
+      <div role="group" aria-label="Language / 語言" class="locales">
+        <button lang="en" aria-label="English" id="en" aria-pressed="true">EN</button>
+        <button lang="zh-Hant" aria-label="繁體中文" id="zh" aria-pressed="false">繁中</button>
+      </div>
+    </div>
+  </nav>
+</header>
 <main class="frame">
   <section class="mast between">
-    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p id="subtitle"></p></div>
+    <div><h1 id="labTitle" data-zh="SQL 查詢視覺化">SQL Query Visualiser</h1><p id="subtitle"></p></div>
     <div class="presets flex">
       <button id="guideStart" class="action"><svg aria-hidden="true"><path d="m6 4 13 8-13 8Z" transform="scale(.68)"/></svg><span id="guideLabel"></span></button>
       <button data-preset="seek" class="action" data-zh="精準搜尋">Targeted seek</button>
@@ -48,6 +59,7 @@
     <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
     <div class="flex">
       <button class="action" id="previousStep" data-zh="上一步">Back</button>
+      <button class="action" hidden id="guideAction"></button>
       <button class="action" id="nextStep"></button>
     </div>
   </section>
@@ -176,6 +188,10 @@
            </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
          </div>
          <table><thead><tr><th data-zh="設計">Design</th><th data-zh="項目變動">Entry edits</th><th data-zh="欄位位元組">Field bytes</th></tr></thead><tbody id="costTable"></tbody></table>
+         <div id="guidedWrite" class="between" hidden>
+           <div role="status"><strong id="writeDelta"></strong><p id="writeReason" class="help"></p></div>
+           <button class="action" id="finishWrite" data-zh="完成">Finish</button>
+         </div>
          <p id="writeSummary"></p>
          <details><summary data-zh="計算假設">Counting assumptions</summary>
            <p class="help" data-zh="每個鍵值或包含欄位以 4 位元組計算。每次新增或刪除計一次項目變動，修改索引鍵計兩次，僅修改包含欄位計一次。每次按整個索引項目的欄位計算。額外兩個獨立索引分別只含分店、金額，亦可與所選設計重複。未計入列位置、頁面分割、鎖定、日誌或資料表本身寫入量。">Each integer field counts as four bytes. An insert or delete edits one entry. Changing a key edits two. Changing an included field edits one. Each edit counts all fields in the entry. Extra indexes are independent key-only copies on branch and amount, even if redundant. Row locators, page splits, locks, logging and table writes are excluded.</p>
@@ -186,8 +202,93 @@
          <div class="between pager"><span id="range" class="tag"></span><div class="flex"><button class="action" id="prev" data-tip="Previous page|上一頁"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="action" id="next" data-tip="Next page|下一頁"><svg aria-hidden="true"><use href="#arr"/></svg></button></div></div>
        </div>
      </section>
+     <section class="panel study" id="curve" aria-labelledby="curveTitle">
+       <div class="between wrap">
+         <h2 id="curveTitle" data-zh="查詢臨界點">Tipping point</h2>
+         <button class="action" id="tipExample" data-zh="體驗旺角案例">Try Mong Kok example</button>
+       </div>
+       <p class="help" id="curveScope"></p>
+       <div class="between wrap" id="curveLegend">
+         <div class="flex wrap">
+           <span class="scanKey"><span data-zh="全表掃描">Table scan</span> <b id="tipScan"></b></span>
+           <span class="indexKey"><span data-zh="非覆蓋索引">Non-covering</span> <b id="tipIndex"></b></span>
+         </div>
+         <output id="tipSelected" for="curveMin"></output>
+       </div>
+       <div id="plot">
+         <svg id="plotSvg" aria-hidden="true" preserveAspectRatio="none">
+           <g id="grid"></g><path id="area"/><path id="line"/><path id="scanLine"/>
+           <path id="marker"/><circle id="pointer" r="5"/>
+         </svg>
+         <input id="curveMin" type="range" min="0" max="1000" step="10" aria-labelledby="curveLabel" aria-describedby="tipReadout">
+       </div>
+       <div id="curveLabel" data-zh="最低訂單金額（港元） · 拖曳或以方向鍵調整查詢">Minimum order total (HK$) · Drag or use arrow keys to change the query</div>
+       <p id="tipReadout" class="mono"></p>
+       <div class="between wrap" id="crossing">
+         <div><h3 id="crossTitle"></h3><p id="crossDetail" class="help"></p></div>
+         <div id="tipActions" class="flex wrap">
+           <button class="action" id="tipLeft"></button>
+           <button class="action" id="tipRight"></button>
+           <button class="action" id="tipZoom"></button>
+         </div>
+       </div>
+       <p class="help" data-zh="每隔 HK$10 計算一次。頁數只代表此模擬所觸及的不同頁面。SQL Server 會按統計資料、資料列大小和其他成本選擇計劃，並無固定的金額臨界點。">Each point counts distinct simulated pages at HK$10 intervals. This crossover is specific to the model. SQL Server weighs statistics, row widths and other costs when choosing a plan.</p>
+     </section>
     </div>
   </div>
+  <section class="panel study" id="actualPlan" aria-labelledby="actualTitle">
+    <div class="between wrap">
+      <div><div class="eyebrow">SQL Server · ShowPlan XML</div>
+        <h2 id="actualTitle" data-zh="實際執行計劃">Actual Execution Plan</h2>
+      </div>
+      <div class="flex wrap">
+        <button class="action" hidden id="clearPlan" data-zh="清除計劃">Clear plan</button>
+        <button class="action" id="openPlan" data-zh="匯入 .sqlplan 或 XML">Import .sqlplan or XML</button>
+        <input hidden type="file" id="planFile" accept=".sqlplan,.xml" aria-labelledby="openPlan">
+      </div>
+    </div>
+    <section id="recordings" aria-labelledby="recordingsTitle">
+      <div class="between wrap">
+        <div><h3 id="recordingsTitle" data-zh="SQL Server 2022 實測 · 來源資料表邏輯讀取" >SQL Server 2022 · Source table logical reads</h3>
+        <p class="help" data-zh="開發人員版 · 32,768 筆合成訂單 · 旺角 · 選擇門檻及方案，檢視記錄。">Developer edition · 32,768 synthetic orders · Mong Kok · Select a threshold and a plan to inspect.</p></div>
+        <div class="flex" id="prices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+      </div>
+      <div id="recordCards"></div>
+      <p id="sampleHint" aria-live="polite"></p>
+      <p class="help" data-zh="讀取數只計來源資料表，時間包括寫入結果。每組只記錄一次，環境及執行計劃會影響結果。圖表的模擬頁數與這些實測值分開計算。">Source reads exclude writing the result. Times include that write. Each capture is a single observation. These measurements are independent of the simulation above.</p>
+    </section>
+    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含檔案或量度結果。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and measurements.</p>
+    <details id="capture">
+      <summary data-zh="在 SQL Server 擷取實際計劃">Capture a plan in SQL Server</summary>
+      <ol>
+        <li data-zh="按「複製測試批次」，在 SSMS 開啟 SQL Server 2016 或更新版本的全新測試連線。需要執行權限、SHOWPLAN 權限及可建立暫存資料表的環境。">Use Copy batch. In SSMS, open a fresh SQL Server 2016+ test session with permission to run the batch, create temporary tables and use SHOWPLAN.</li>
+        <li data-zh="保持「包括實際執行計劃」關閉（Ctrl+M 可切換），貼上整個批次，按 F5。檢查四個結果集是否相同，並在「訊息」查看來源資料表的邏輯讀取和執行時間。">Keep Include Actual Execution Plan off (Ctrl+M toggles it). Paste the full batch and run it (F5). Check that all four result sets agree. In Messages, inspect source table logical reads and execution times.</li>
+        <li data-zh="依次開啟四個 STATISTICS XML 結果，分別另存為 .sqlplan 或 .xml，再逐一匯入以比較來源運算子。">Open each of the four STATISTICS XML results. Save each as a separate .sqlplan or .xml file. Import one at a time to inspect its source operators.</li>
+      </ol>
+    </details>
+    <p id="planStatus" role="status"></p>
+    <div id="planResults" hidden>
+      <div class="planTop">
+        <div class="field"><label for="statement" data-zh="查詢陳述式">Statement</label>
+          <div class="input-wrap"><select id="statement"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+        </div>
+        <div><span data-zh="估計列數">Est. rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="CPU 時間">CPU</span><strong id="planCPU"></strong></div>
+        <div><span data-zh="經過時間">Elapsed</span><strong id="planElapsed"></strong></div>
+      </div>
+      <p id="planKind"></p>
+      <p id="planNote" class="help"></p>
+      <table id="operatorTree" aria-labelledby="actualTitle">
+        <thead><tr>
+          <th data-zh="運算子 · 由外至內">Operator · root first</th><th data-zh="估計列數／次">Est. rows / run</th>
+          <th data-zh="執行次數">Executions</th><th data-zh="實際列數">Actual rows</th><th data-zh="邏輯讀取">Logical reads</th>
+          <th data-zh="CPU 毫秒">CPU ms</th><th data-zh="經過毫秒">Elapsed ms</th>
+        </tr></thead><tbody id="planNodes"></tbody>
+      </table>
+      <p class="help" data-zh="「—」表示檔案缺少完整數據。實際列數、執行次數、邏輯讀取和 CPU 時間按所有執行緒加總。經過時間採用最長執行緒時間。父運算子可包含子運算子時間，請勿跨列加總。">A dash means incomplete or absent data. Actual rows, executions, logical reads and CPU sum across threads. Elapsed time shows the longest thread. Parent times can include child work, so avoid adding times across operators.</p>
+      <p class="help" data-zh="邏輯讀取可多次計算同一頁。此處只顯示檔案所記錄的資料，調整上方模擬不會改變實測數據。">Logical reads can count a page repeatedly. Imported values stay fixed when you adjust the simulation above.</p>
+    </div>
+  </section>
   <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>
 </main>
 <dialog id="model" aria-labelledby="modelTitle">

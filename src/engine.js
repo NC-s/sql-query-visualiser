@@ -35,10 +35,7 @@ const QueryEngine = ((cfg) => {
       }
       return indexes.get(name);
     }
-    function indexPath({branch,min,key},cover,rows){
-      const expected=new Set(rows.map(row=>row.id));
-      const index=indexFor(key,cover);
-      const reads=new Map(),extra=new Map();
+    function lowerBound({branch,min,key},index,reads){
       const seekBranch=key[0]==='b' && branch>0;
       const seekTotal=key[0]==='t' && min>0;
       const seek=seekBranch || seekTotal;
@@ -55,6 +52,13 @@ const QueryEngine = ((cfg) => {
           else end=mid;
         }
       }
+      return {start,seek,seekBranch};
+    }
+    function indexPath({branch,min,key},cover,rows){
+      const expected=new Set(rows.map(row=>row.id));
+      const index=indexFor(key,cover);
+      const reads=new Map(),extra=new Map();
+      const {start,seek,seekBranch}=lowerBound({branch,min,key},index,reads);
       let candidates=0,lookups=0,returned=0,same=true,preFiltered=0,postFiltered=0;
       for(let i=start;i<n;i++){
         const e=index[i], page=Math.floor(i/capacity);
@@ -91,7 +95,45 @@ const QueryEngine = ((cfg) => {
       return {rows,full,pages,covered,narrow,active:query.cover?covered:narrow,before,
         same:covered.same && narrow.same && (!before || before.same)};
     }
-    return {compare,n,skew,counts};
+    // One pass gives all 101 thresholds. A heap page is visited if at least
+    // one entry on it passes the predicates available *before* the lookup.
+    const curves=new Map();
+    function curve({branch,key}){
+      const id=key+branch;
+      if(curves.has(id))return curves.get(id);
+      const index=indexFor(key,false), hasBranch=key.includes('b'), hasTotal=key.includes('t');
+      const bins=cfg.choices.min.map(min=>({min,rows:0,lookups:0,heapPages:0}));
+      for(let page=0;page<pages;page++){
+        let last=-1;
+        for(let i=page*capacity;i<(page+1)*capacity;i++){
+          const r=heap[i], matches=!branch || r.b===branch;
+          const bucket=Math.floor(r.t/10);
+          if(matches) bins[bucket].rows++;
+          if(matches || !hasBranch){
+            const eligible=hasTotal?bucket:bins.length-1;
+            bins[eligible].lookups++;
+            last=Math.max(eligible,last);
+          }
+        }
+        if(last>=0)bins[last].heapPages++;
+      }
+      const stop=counts.slice(0,branch+1).reduce((a,b)=>a+b,0);
+      for(let i=bins.length-1;i>=0;i--){
+        const point=bins[i], next=bins[i+1];
+        if(next)for(const k of ['rows','lookups','heapPages'])point[k]+=next[k];
+        const probes=new Map();
+        const {start,seekBranch}=lowerBound({branch,key,min:point.min},index,probes);
+        // Range pages include the first different branch (end probe).
+        const first=Math.floor(start/capacity);
+        const last=seekBranch?Math.min(pages-1,Math.floor(stop/capacity)):pages-1;
+        point.indexPages=last-first+1;
+        for(const page of probes.keys()) if(page<first || page>last)point.indexPages++;
+        point.cost=point.indexPages+point.heapPages;
+      }
+      curves.set(id,bins);
+      return bins;
+    }
+    return {compare,curve,n,skew,counts};
   }
 
   // A key change counts as removing an old entry and inserting a new one.

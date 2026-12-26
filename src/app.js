@@ -11,6 +11,11 @@ const cities = [
   ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
 ];
 
+const curve=QueryCurve({$,text,num,t,changeState,example(){
+  applyPreset('lookup');
+  changeState('min',900);
+}});
+const planView=QueryPlans.view({$,text,t});
 const cfg=QueryScenarios;
 const start=cfg.parse(location.search);
 let state=start.state,guide=start.guide,pin=null;
@@ -280,6 +285,17 @@ function drawWrites(){
   }
   const active=state.cover?wide:key;
   const extras=active.entries-active.components[0].entries;
+  const guided=guide===cfg.steps.length-1;
+  $('guidedWrite').hidden=!guided;
+  if(guided){
+    const original=QueryEngine.writes(cfg.make('writes'));
+    const delta=num(original.entries)+' → '+num(active.entries)+t(' entry edits',' 次項目變動')+
+      '  ·  '+num(original.bytes)+' → '+num(active.bytes)+t(' field bytes',' 個欄位位元組');
+    text('writeDelta',delta);
+    text('writeReason',t('Updating a total changes the total index twice per row. The branch index is untouched.',
+      '每次更新金額會先移除再加入金額索引項目，分店索引則不變。'));
+    if(state.extras===0) text('instruction',delta);
+  }
   text('writeSummary',t(
     'Each design changes '+num(state.batch)+' table '+(state.batch===1?'row':'rows')+'. The selected index adds '+num(active.components[0].entries)+' entry edits. Other indexes add '+num(extras)+'.',
     '每個方案都更改 '+num(state.batch)+' 筆資料。所選索引額外帶來 '+num(active.components[0].entries)+' 次項目變動，其他索引再增加 '+num(extras)+' 次。'));
@@ -332,6 +348,8 @@ function updateGuide(){
   $('guide').hidden=!enabled;
   pressed($('guideStart'),enabled);
   text('guideLabel',enabled?t('Exit guide','離開導覽'):t('Guide','導覽'));
+  $('guideAction').hidden=guide!==cfg.steps.length-1;
+  text('guideAction',state.extras===0?t('Restore both','還原兩個索引'):t('Remove extras','移除額外索引'));
   if(!enabled)return;
   const [,name,cn,body,translation]=cfg.steps[guide];
   text('stepNumber',t('Guided optimisation','查詢優化導覽')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
@@ -363,6 +381,7 @@ function render(change=true){
   text('count',num(result.length));
   showCode(QuerySql.build(state,result.length));
   drawComparison(report);
+  curve(state,source,pages,t(...cities[branch]));
   text('scanPages',num(pages));
   text('pages',r.cost);
   text('unit',t(r.cost===1?'page':'pages','頁'));
@@ -376,10 +395,10 @@ function render(change=true){
   paint('lookupMap',t('Table lookups','回表讀取'),r.extra);
   text('insight',explanation(branch,min,key,cover,r));
   drawPipeline(r,result.length);
+  updateGuide();
   drawWrites();
   if($('advanced').open) drawBars();
   table();
-  updateGuide();
   saveURL();
 }
 function selectStep(step){
@@ -402,7 +421,7 @@ function applyPreset(name){
   render();
 }
 function changeState(k,v){
-  if(guide>=0){guide=-1;pin=null;}
+  if(guide>=0 && !(guide===cfg.steps.length-1 && k==='extras')){guide=-1;pin=null;}
   state[k]=v;
   render();
 }
@@ -417,6 +436,8 @@ $('advanced').ontoggle=()=>{if($('advanced').open) drawBars();};
 $('wide').onclick=()=>changeState('cover',true);
 $('narrow').onclick=()=>changeState('cover',false);
 $('guideStart').onclick=()=>selectStep(guide>=0?-1:0);
+$('guideAction').onclick=()=>{tab('writes');changeState('extras',state.extras===0?2:0);};
+$('finishWrite').onclick=()=>selectStep(-1);
 $('previousStep').onclick=()=>selectStep(guide-1);
 $('nextStep').onclick=()=>selectStep(guide<cfg.steps.length-1?guide+1:-1);
 for(const id of ['branch','minimum','key','cover','size','skew','operation','batch','extras']){
@@ -434,14 +455,14 @@ function language(chinese){
   zh=chinese;
   document.documentElement.lang=zh?'zh-Hant':'en';
   document.title=t('SQL Query Visualiser','SQL 查詢視覺化')+' · NC-s';
-  pressed($('zh'),zh);
-  pressed($('en'),!zh);
+  updateNavigation(zh);
   for(const el of document.querySelectorAll('[data-zh]')) el.textContent=t(el.dataset.en,el.dataset.zh);
   for(const el of document.querySelectorAll('[data-tip]')){
     el.title=t(...el.dataset.tip.split('|'));
     el.setAttribute('aria-label',el.title);
   }
   $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name),i)));
+  planView();
   render(false);
 }
 $('en').onclick=()=>language(false);
@@ -455,3 +476,21 @@ if(Object.hasOwn(tabs,initialView)) tab(initialView);
 else if(guide===cfg.steps.length-1 || cfg.nameFor(state)==='writes') tab('writes');
 language(start.lang==='zh-Hant');
 })();
+
+function updateNavigation(chinese) {
+  const locale = chinese ? 'zh-Hant' : 'en'
+  const label = (english, traditional) => chinese ? traditional : english
+  const home = document.getElementById('portfolio')
+  home.href = 'https://nc-s.github.io/?lang=' + locale + '#projects'
+  home.setAttribute('aria-label',label('Back to NC-s portfolio in a new tab','在新分頁返回 NC-s 作品集'))
+  home.title = label('Back to portfolio','返回作品集')
+  document.getElementById('backLink').textContent = label('Portfolio','作品集')
+  document.getElementById('localCaption').textContent = label('Local simulation','本機模擬')
+  for (const id of ['en','zh']) {
+    document.getElementById(id).setAttribute('aria-pressed',String((id === 'zh') === !!chinese))
+  }
+  const share = document.getElementById('share')
+  share.title = label('Copy setup','複製設定')
+  share.setAttribute('aria-label',share.title)
+  document.getElementById('shareText').textContent = share.title
+}

@@ -50,7 +50,11 @@ const QueryScenarios = (() => {
     const step = Number(p.get('step')) - 1;
     const guide = Number.isInteger(step) && step>=0 && step<steps.length ? step : -1;
     const lang = ['zh','zh-Hant'].includes(p.get('lang')) ? 'zh-Hant':'en';
-    if (guide>=0) return {lang, guide, state:make(steps[guide][0])};
+    if(guide>=0) {
+      const state=make(steps[guide][0]);
+      if(guide===steps.length-1 && /^[012]$/.test(p.get('extras')||'')) state.extras=Number(p.get('extras'));
+      return {lang,guide,state};
+    }
     const state=make(p.get('scenario'));
     for (const [k,opts] of Object.entries(choices)){
       const v=opts.find(v=>String(v)===p.get(k));
@@ -67,7 +71,10 @@ const QueryScenarios = (() => {
   function toSearch(state,lang,guide=-1) {
     const scenario=nameFor(state);
     const p=new URLSearchParams({lang, scenario});
-    if (guide>=0) p.set('step',String(guide+1));
+    if (guide>=0) {
+      p.set('step',String(guide+1));
+      if(guide===steps.length-1) p.set('extras',state.extras);
+    }
     else if (scenario==='custom') {
       for (const k of Object.keys(choices)) if(state[k]!==defaults[k]) p.set(k,state[k]);
     }

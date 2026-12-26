@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<!-- Synthetic rejection test only. Never resolve the external entity. -->
+<!DOCTYPE ShowPlanXML [<!ENTITY ext SYSTEM "https://example.invalid/synthetic">]>
+<ShowPlanXML><QueryPlan><RelOp PhysicalOp="Table Scan">&ext;</RelOp></QueryPlan></ShowPlanXML>

@@ -1,0 +1,512 @@
+{
+  "version": "16.0.4335.5",
+  "cases": [
+    {
+      "min": 500,
+      "size": 32768,
+      "rows": 4027,
+      "reads": [
+        90,
+        4041,
+        16,
+        16
+      ],
+      "plans": [
+        {
+          "lab": "baseline",
+          "rows": 5671.3,
+          "cpu": 14,
+          "elapsed": 14,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 4037,
+              "cpu": 13,
+              "elapsed": 13,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Table Scan",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 90,
+              "cpu": 5,
+              "elapsed": 5,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "narrow",
+          "rows": 5671.3,
+          "cpu": 14,
+          "elapsed": 14,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 4037,
+              "cpu": 14,
+              "elapsed": 14,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Nested Loops",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": null,
+              "cpu": 5,
+              "elapsed": 5,
+              "executions": 1
+            },
+            {
+              "id": 3,
+              "parent": 1,
+              "depth": 2,
+              "op": "Index Seek",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 14,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            },
+            {
+              "id": 5,
+              "parent": 1,
+              "depth": 2,
+              "op": "RID Lookup",
+              "est": 1,
+              "actual": 4027,
+              "reads": 4027,
+              "cpu": 3,
+              "elapsed": 3,
+              "executions": 4027
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "covered",
+          "rows": 5671.3,
+          "cpu": 9,
+          "elapsed": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 4037,
+              "cpu": 8,
+              "elapsed": 8,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 16,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "automatic",
+          "rows": 5671.3,
+          "cpu": 8,
+          "elapsed": 8,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 4037,
+              "cpu": 8,
+              "elapsed": 8,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 5671.3,
+              "actual": 4027,
+              "reads": 16,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        }
+      ]
+    },
+    {
+      "min": 900,
+      "size": 32768,
+      "rows": 815,
+      "reads": [
+        90,
+        820,
+        6,
+        6
+      ],
+      "plans": [
+        {
+          "lab": "baseline",
+          "rows": 1615.61,
+          "cpu": 6,
+          "elapsed": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 817,
+              "cpu": 5,
+              "elapsed": 5,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Table Scan",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 90,
+              "cpu": 4,
+              "elapsed": 4,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "narrow",
+          "rows": 1615.61,
+          "cpu": 3,
+          "elapsed": 3,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 817,
+              "cpu": 3,
+              "elapsed": 3,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Nested Loops",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": null,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            },
+            {
+              "id": 3,
+              "parent": 1,
+              "depth": 2,
+              "op": "Index Seek",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 5,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            },
+            {
+              "id": 5,
+              "parent": 1,
+              "depth": 2,
+              "op": "RID Lookup",
+              "est": 1,
+              "actual": 815,
+              "reads": 815,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 815
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "covered",
+          "rows": 1615.61,
+          "cpu": 2,
+          "elapsed": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 817,
+              "cpu": 2,
+              "elapsed": 2,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 6,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "automatic",
+          "rows": 1615.61,
+          "cpu": 2,
+          "elapsed": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 817,
+              "cpu": 2,
+              "elapsed": 2,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 1615.61,
+              "actual": 815,
+              "reads": 6,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        }
+      ]
+    },
+    {
+      "min": 910,
+      "size": 32768,
+      "rows": 712,
+      "reads": [
+        90,
+        717,
+        6,
+        6
+      ],
+      "plans": [
+        {
+          "lab": "baseline",
+          "rows": 1451.63,
+          "cpu": 5,
+          "elapsed": 5,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 713,
+              "cpu": 5,
+              "elapsed": 5,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Table Scan",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 90,
+              "cpu": 4,
+              "elapsed": 4,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "narrow",
+          "rows": 1451.63,
+          "cpu": 3,
+          "elapsed": 3,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 713,
+              "cpu": 2,
+              "elapsed": 2,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Nested Loops",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": null,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            },
+            {
+              "id": 3,
+              "parent": 1,
+              "depth": 2,
+              "op": "Index Seek",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 5,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            },
+            {
+              "id": 5,
+              "parent": 1,
+              "depth": 2,
+              "op": "RID Lookup",
+              "est": 1,
+              "actual": 712,
+              "reads": 712,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 712
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "covered",
+          "rows": 1451.63,
+          "cpu": 1,
+          "elapsed": 1,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 713,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 6,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        },
+        {
+          "lab": "automatic",
+          "rows": 1451.63,
+          "cpu": 2,
+          "elapsed": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "parent": null,
+              "depth": 0,
+              "op": "Table Insert",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 713,
+              "cpu": 1,
+              "elapsed": 1,
+              "executions": 1
+            },
+            {
+              "id": 1,
+              "parent": 0,
+              "depth": 1,
+              "op": "Index Seek",
+              "est": 1451.63,
+              "actual": 712,
+              "reads": 6,
+              "cpu": 0,
+              "elapsed": 0,
+              "executions": 1
+            }
+          ],
+          "runtime": true
+        }
+      ]
+    }
+  ]
+}

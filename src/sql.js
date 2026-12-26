@@ -23,8 +23,12 @@ const QuerySql = ((cfg) => {
     const run=(target,hint,label)=>[
       "PRINT '"+label+"';",
       'SET STATISTICS IO ON;',
+      'SET STATISTICS TIME ON;',
+      'SET STATISTICS XML ON;',
       'INSERT INTO @'+target,
       select(hint),
+      'SET STATISTICS XML OFF;',
+      'SET STATISTICS TIME OFF;',
       'SET STATISTICS IO OFF;'
     ].join('\n');
     const verify=['narrow','covered','automatic'].map(target=>
@@ -32,11 +36,13 @@ const QuerySql = ((cfg) => {
     const batch=[
       '-- SQL Query Visualiser | SQL Server 2016+ | Run the entire batch in a fresh session.',
       '-- Uses a local temporary heap and table variables only. No permanent objects.',
-      '-- The Messages pane reports actual IO. Enable the actual plan in SSMS before execution.',
+      '-- Use a test database with SHOWPLAN permission. Keep Include Actual Execution Plan OFF (Ctrl+M toggles it).',
+      '-- Run once (F5). Save each of four STATISTICS XML results as a separate .sqlplan or .xml file.',
+      '-- Messages shows STATISTICS IO and TIME. Compare execution times separately from compilation.',
       '-- Browser counts model distinct fixed-capacity pages. Do not expect equal IO figures.',
       '-- Each measured query writes to a separate table variable for result comparison.',
       '-- Read the statistics for #NcsQueryLabOrders. Index builds are outside the measured statements.',
-      '-- Rows: '+size+' | Profile: '+skew+' | Focus: '+(cover?'covering':'key-only')+' index.',
+      '-- Rows '+size+' | Profile '+skew+' | Focus '+(cover?'covering':'key-only')+' index.',
       '',
       "IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL",
       "   THROW 51000, 'Temporary name in use. Start a new session.', 1;",
@@ -81,6 +87,8 @@ const QuerySql = ((cfg) => {
       'IF @hadNoCount = 0 SET NOCOUNT OFF;',
       'END TRY',
       'BEGIN CATCH',
+      '    SET STATISTICS XML OFF;',
+      '    SET STATISTICS TIME OFF;',
       '    SET STATISTICS IO OFF;',
       "    IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL DROP TABLE "+table+';',
       '    IF @hadNoCount = 0 SET NOCOUNT OFF;',

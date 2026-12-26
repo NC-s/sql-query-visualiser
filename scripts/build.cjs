@@ -7,7 +7,8 @@ const sql=require('../src/sql.js');
 const engine=require('../src/engine.js');
 const state=scenarios.make('seek');
 const result=engine.dataset(state.size,state.skew).compare(state);
-const code=['scenarios','engine','sql','app'].map(s=>load(s+'.js')).join('\n');
+const data=JSON.stringify(JSON.parse(load('measurements.json'))).replaceAll('<','\\u003c');
+const code='const labMeasurements='+data+';\n'+['scenarios','engine','sql','curve','plans','app'].map(s=>load(s+'.js')).join('\n');
 const output=load('layout.html').replace('/* STYLES */',()=>load('styles.css'))
   .replace('/* SCRIPTS */',()=>code);
 for(const [file,data] of [['index.html',output],['sql/verify.sql',sql.build(state,result.rows.length).batch]]){

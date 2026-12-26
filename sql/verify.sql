@@ -1,10 +1,12 @@
 -- SQL Query Visualiser | SQL Server 2016+ | Run the entire batch in a fresh session.
 -- Uses a local temporary heap and table variables only. No permanent objects.
--- The Messages pane reports actual IO. Enable the actual plan in SSMS before execution.
+-- Use a test database with SHOWPLAN permission. Keep Include Actual Execution Plan OFF (Ctrl+M toggles it).
+-- Run once (F5). Save each of four STATISTICS XML results as a separate .sqlplan or .xml file.
+-- Messages shows STATISTICS IO and TIME. Compare execution times separately from compilation.
 -- Browser counts model distinct fixed-capacity pages. Do not expect equal IO figures.
 -- Each measured query writes to a separate table variable for result comparison.
 -- Read the statistics for #NcsQueryLabOrders. Index builds are outside the measured statements.
--- Rows: 32768 | Profile: retail | Focus: covering index.
+-- Rows 32768 | Profile retail | Focus covering index.
 
 IF OBJECT_ID('tempdb..#NcsQueryLabOrders') IS NOT NULL
    THROW 51000, 'Temporary name in use. Start a new session.', 1;
@@ -38,12 +40,16 @@ END;
 
 PRINT '1. Before indexing | heap';
 SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+SET STATISTICS XML ON;
 INSERT INTO @baseline
 SELECT order_id, branch_id, total_hkd
 FROM #NcsQueryLabOrders
 WHERE branch_id = 2
   AND total_hkd >= 500
 OPTION (RECOMPILE);
+SET STATISTICS XML OFF;
+SET STATISTICS TIME OFF;
 SET STATISTICS IO OFF;
 IF (SELECT COUNT(*) FROM @baseline) <> @expected THROW 51001, 'Unexpected reference count.', 1;
 
@@ -51,12 +57,16 @@ CREATE NONCLUSTERED INDEX ix_keys
 ON #NcsQueryLabOrders (branch_id, total_hkd);
 PRINT '2. Key-only index | forced for comparison';
 SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+SET STATISTICS XML ON;
 INSERT INTO @narrow
 SELECT order_id, branch_id, total_hkd
 FROM #NcsQueryLabOrders WITH (INDEX(ix_keys))
 WHERE branch_id = 2
   AND total_hkd >= 500
 OPTION (RECOMPILE);
+SET STATISTICS XML OFF;
+SET STATISTICS TIME OFF;
 SET STATISTICS IO OFF;
 
 CREATE NONCLUSTERED INDEX ix_covered
@@ -64,22 +74,30 @@ ON #NcsQueryLabOrders (branch_id, total_hkd)
 INCLUDE (order_id);
 PRINT '3. Covering index | forced for comparison';
 SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+SET STATISTICS XML ON;
 INSERT INTO @covered
 SELECT order_id, branch_id, total_hkd
 FROM #NcsQueryLabOrders WITH (INDEX(ix_covered))
 WHERE branch_id = 2
   AND total_hkd >= 500
 OPTION (RECOMPILE);
+SET STATISTICS XML OFF;
+SET STATISTICS TIME OFF;
 SET STATISTICS IO OFF;
 
 PRINT '4. After indexing | optimiser choice';
 SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+SET STATISTICS XML ON;
 INSERT INTO @automatic
 SELECT order_id, branch_id, total_hkd
 FROM #NcsQueryLabOrders
 WHERE branch_id = 2
   AND total_hkd >= 500
 OPTION (RECOMPILE);
+SET STATISTICS XML OFF;
+SET STATISTICS TIME OFF;
 SET STATISTICS IO OFF;
 
 IF (SELECT COUNT(*) FROM @narrow) <> @expected
@@ -99,6 +117,8 @@ DROP TABLE #NcsQueryLabOrders;
 IF @hadNoCount = 0 SET NOCOUNT OFF;
 END TRY
 BEGIN CATCH
+    SET STATISTICS XML OFF;
+    SET STATISTICS TIME OFF;
     SET STATISTICS IO OFF;
     IF OBJECT_ID('tempdb..#NcsQueryLabOrders') IS NOT NULL DROP TABLE #NcsQueryLabOrders;
     IF @hadNoCount = 0 SET NOCOUNT OFF;

@@ -23,21 +23,14 @@ code,.mono,output{font-family:var(--mono);letter-spacing:-.025em;font-weight:400
 .frame{width:min(1320px,93%);margin:auto}
 .flex,.between,.label,.action{display:flex;align-items:center;gap:9px}
 .between{justify-content:space-between}
-header{border-bottom:1px solid var(--line);background:#111317}
 header>.frame{height:70px}
-.brand{gap:12px;font-size:18px;letter-spacing:-.045em;font-weight:650}
-.logo{width:32px;height:34px;color:var(--lime)}
 .badge{font:11px var(--mono);color:var(--muted);padding-left:14px;margin-left:4px;border-left:1px solid #363b43;letter-spacing:.02em}
 .status{color:var(--muted);font-size:13px;gap:8px}
 .status::before{content:'';width:6px;height:6px;background:var(--lime);border-radius:50%;box-shadow:0 0 8px #bbf47866}
-.nav{gap:24px}
 .action{border:1px solid #353b43;background:#1b1f25;border-radius:8px;min-height:35px;justify-content:center;gap:7px;padding:6px 11px;font-size:13px;font-weight:500}
 .action:hover:not(:disabled),select:hover{background-color:#262b32;border-color:#48515f}
 .text{background:none;border-color:transparent;padding-inline:5px;color:var(--muted)}
 .text:hover:not(:disabled){color:white;background-color:#20242a;border-color:transparent}
-.lang{background:#0d0f12;border:1px solid var(--line);padding:3px;border-radius:8px;gap:2px}
-.lang button{font-size:12px;font-weight:600;color:var(--muted);height:26px;padding:0 8px;border-radius:5px}
-.lang button[aria-pressed=true]{color:#fff;background:#303640}
 .mast{margin:27px 0 23px;gap:20px}
 .mast p{color:var(--muted);margin-top:5px;font-size:14px}
 .presets{gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -333,6 +326,182 @@ dialog .action{padding:6px 8px}
 
 .plan-count{display:none}
 
+/* Guided maintenance and the selectivity plot */
+.wrap,.coaching .flex,#guidedWrite{flex-wrap:wrap}
+.coaching .flex{max-width:100%}
+#guidedWrite,#crossing{padding:12px 14px;margin-block:12px;background:#101419;border-radius:9px;border:1px solid #313941}
+#guidedWrite strong,#finishWrite{color:var(--lime);font-size:13px}
+#guidedWrite>div{flex:1 1 260px}
+.study{padding:18px 21px}
+.study .help{font-size:13px;line-height:1.55}
+#curveLegend{margin-top:14px;font-size:13px}
+#curveLegend .flex{gap:6px 18px}
+#curveLegend b{font:600 14px var(--mono)}
+.scanKey{color:var(--purple)}.indexKey{color:var(--amber)}
+.scanKey:before,.indexKey:before{content:"";display:inline-block;vertical-align:middle;width:17px;border-top:2px dashed currentColor;margin-right:6px}
+.indexKey:before{border-top-style:solid}
+#plot{position:relative;margin:6px 0 0;background:#101318;border-radius:9px}
+#plotSvg{display:block;width:100%;height:190px;stroke-width:1px}
+#grid path{stroke:#343942}
+#grid text{fill:var(--muted);font:11px var(--mono);stroke:none}
+#area{fill:#ffbf801e;stroke:none}
+#line{stroke:var(--amber);stroke-width:2.5}
+#scanLine{stroke:var(--purple);stroke-width:2;stroke-dasharray:6 6}
+#marker{stroke:#d6dfec;stroke-width:1.2}
+#pointer{stroke:#111419;stroke-width:2;fill:#ffbf80}
+#curveMin{position:absolute;appearance:none;top:0;left:30px;width:calc(100% - 42px);height:100%;margin:0;cursor:crosshair;opacity:0}
+#curveMin::-webkit-slider-thumb{appearance:none;width:16px;height:16px}
+#curveMin::-moz-range-thumb{width:16px;height:16px;border:none}
+#plot:has(:focus-visible){outline:2px solid var(--lime);outline-offset:2px}
+#curveLabel{color:var(--muted);font-size:12px;text-align:center;margin:6px 0 12px}
+#tipReadout{font-size:13px;line-height:1.6}
+#crossTitle{font-weight:600}
+#tipActions{gap:6px}
+#tipActions .action{font-size:12px;padding:6px 9px}
+#tipActions [aria-pressed=true]{color:var(--amber);border-color:#926941;background:#2c231c}
+@media(max-width:580px){
+ .study{padding:13px}
+ .study .help,#curveLegend,#tipReadout{font-size:12px}
+ #crossing,#guidedWrite{padding:10px}
+ #tipActions{gap:4px}
+ #tipActions .action{padding:6px;font-size:11.5px}
+}
+
+/* Local ShowPlan viewer */
+#actualPlan{margin-top:18px}
+#actualPlan h2{margin-top:4px;font-size:19px}
+#openPlan{color:var(--lime);border-color:#46573e;background:#1c2920}
+#capture{margin-top:14px;border-block:1px solid var(--line);padding:12px 0;color:#d6dfec;font-size:13px}
+#capture summary{cursor:pointer}
+#capture ol{padding-left:21px;margin-bottom:0}
+#capture li+li{margin-top:7px}
+#planStatus,#planKind{margin-top:12px;font-size:13px;color:var(--lime)}
+#planStatus{color:var(--muted)}
+.planTop{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,1fr);align-items:center;gap:16px;margin-top:12px;padding:14px;background:#101318;border-radius:10px}
+.planTop div{min-width:0;overflow-wrap:anywhere}
+.planTop span,.planTop label{color:var(--muted);font-size:12px}
+.planTop strong{display:block;font:18px var(--mono);margin-top:6px}
+#operatorTree{margin:14px 0;font-variant-numeric:tabular-nums;table-layout:fixed}
+#operatorTree th,#operatorTree td{text-align:right;font-size:12px;padding:10px 6px;overflow-wrap:anywhere}
+#operatorTree th,#operatorTree td:first-child{font-family:inherit}
+#operatorTree th:first-child,#operatorTree td:first-child{text-align:left;width:32%}
+#operatorTree td:first-child{position:relative;padding-left:calc(6px + var(--level) * 14px)}
+#operatorTree td:first-child:before{content:'';position:absolute;top:0;left:5px;width:calc(var(--level) * 14px);height:50%;background:repeating-linear-gradient(to left,transparent 0 13px,#606a77 13px 14px);border-bottom:1px solid #606a77}
+#operatorTree tbody tr:hover{background:#20242a}
+#operatorTree strong{font-size:13px;font-weight:550;padding-left:4px}
+#operatorTree small{display:block;color:var(--muted);font-size:11px;padding-left:4px}
+#operatorTree .fetch strong{color:var(--amber)}
+#operatorTree .search strong{color:var(--lime)}
+#operatorTree .sweep strong{color:var(--purple)}
+@media(max-width:900px){
+ .planTop{grid-template-columns:repeat(3,1fr);gap:10px}
+ .planTop .field{grid-column:1/-1}
+ .planTop strong{font-size:14px}
+ #operatorTree,#operatorTree tbody{display:block}
+ #operatorTree thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #operatorTree tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px;background:#111419;padding:8px;border-radius:8px}
+ #operatorTree td{border:none;text-align:left;padding:6px 4px}
+ #operatorTree td:first-child{grid-column:1/-1;width:100%;border-bottom:1px solid var(--line)}
+ #operatorTree td[data-label]:before{content:attr(data-label);display:block;font:11px/1.5 Arial,sans-serif;color:var(--muted)}
+}
+@media(max-width:420px){#operatorTree tr{grid-template-columns:1fr 1fr}.planTop{padding:9px}}
+
+/* Portfolio navigation / shared sizing across the three offline labs. */
+header.lab-head {
+  --nav-edge:#2b3a47;
+  --nav-accent:#79efd0;
+  background:#0a1119;
+  border-bottom:1px solid #26323e;
+  font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color:#eff6fd;
+}
+.lab-head .lab-nav,.lab-nav a,.lab-nav .nav-tools,.lab-nav button,.lab-nav .local-caption,.lab-nav .locales {
+  display:flex;
+  align-items:center;
+}
+.lab-head .lab-nav { height:auto; min-height:64px; margin:auto; gap:8px; justify-content:space-between }
+.lab-nav a { gap:9px; min-height:40px; color:inherit; text-decoration:none }
+.lab-nav a:hover,.lab-nav a:hover .lab-back { color:var(--nav-accent) }
+.lab-nav a strong { font-size:17px; letter-spacing:-.04em; font-weight:750; white-space:nowrap }
+.lab-nav .lab-mark { width:27px; height:27px; color:var(--nav-accent); stroke:currentColor; stroke-width:1.7; fill:none }
+.lab-nav .lab-back {
+  color:#b2bfd0;
+  font-size:13px;
+  padding-left:13px;
+  margin-left:4px;
+  border-left:1px solid #354759;
+  line-height:16px;
+}
+.lab-nav .nav-tools { gap:8px }
+.lab-nav .local-caption { color:#b3c1ce; font-size:12px; margin-right:10px; gap:8px }
+.lab-nav .local-caption::before { content:''; height:6px; width:6px; border-radius:50%; background:var(--nav-accent); box-shadow:0 0 9px #68f4c94d }
+.lab-head .lab-nav button {
+  font:550 12px/1.2 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  justify-content:center;
+  min-height:36px;
+  padding:5px 10px;
+  border:1px solid var(--nav-edge);
+  color:#c7d7e6;
+  gap:7px;
+  border-radius:8px;
+  background:transparent;
+  white-space:nowrap;
+  margin:0;
+}
+.lab-head .lab-nav button:hover { background:#182532; color:white; border-color:#496175 }
+.lab-head .lab-nav :focus-visible { outline:2px solid var(--nav-accent); outline-offset:3px }
+.lab-nav #share:before { display:none }
+.lab-nav button svg,.lab-nav a svg.exit-mark { width:16px; height:16px; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; fill:none; flex-shrink:0 }
+.lab-nav .locales { padding:2px; gap:2px; border:1px solid var(--nav-edge); border-radius:9px; background:#080e15 }
+.lab-head .locales button { font-weight:600; min-height:30px; min-width:36px; padding:4px 8px; color:#aabaca; border-radius:6px; border:0 }
+.lab-head .locales button[aria-pressed=true] { color:#90f6d9; background:#173331 }
+main h1#labTitle {
+  font:680 clamp(26px, 2.9vw, 38px)/1.18 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  letter-spacing:-.045em;
+  color:#f1f6fb;
+  margin:0;
+  text-wrap:balance;
+}
+:lang(zh-Hant) main h1#labTitle {letter-spacing:0}
+@media(max-width:800px){
+  .lab-nav .local-caption { display:none }
+}
+@media(max-width:610px){
+  .lab-head .lab-nav { min-height:56px }
+  .lab-nav a { gap:6px }
+  .lab-nav .nav-tools { gap:5px }
+  .lab-head .lab-nav .nav-tools > button { min-height:36px; width:36px; padding:0 }
+  .lab-nav .nav-tools > button span {display:none}
+  .lab-nav .lab-mark { width:23px; height:23px }
+  .lab-nav .lab-back { font-size:12px; padding-left:8px; margin-left:1px }
+  .lab-nav a svg.exit-mark {width:13px}
+  .lab-nav a strong { font-size:15px }
+  .lab-head .locales button { padding:3px 6px; min-width:32px }
+  .lab-nav .locales { gap:1px }
+  main h1#labTitle {font-size:clamp(22px,6.3vw,27px)}
+}
+@media(max-width:369px){
+  .lab-nav a strong {display:none}
+  .lab-nav .lab-back {border:0; padding-left:0}
+}
+
+/* SQL Server capture browser */
+#recordings{margin:17px 0 14px;padding:16px;background:#101418;border:1px solid #303942;border-radius:12px}
+#recordings .between{gap:10px}
+#recordingsTitle{font-size:15px;letter-spacing:-.015em}
+#recordings p{margin:6px 0 0}
+#prices{gap:5px;flex-wrap:wrap}
+#recordCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+#recordCards button{border:1px solid #34404c;background:#181e24;color:#c9d5df;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:13px;line-height:1.25;padding:13px;border-radius:9px;min-width:0}
+#recordCards button strong{font:600 24px/1.15 var(--mono);color:#f0f5fa}
+#recordCards button small{font:11.5px/1.45 var(--mono);color:#afbdcb}
+#prices button[aria-pressed=true],#recordCards button[aria-pressed=true],#recordCards button:hover{background:#1c2b20;border-color:#6a9858;color:var(--lime)}
+#recordCards button[aria-pressed=true] strong{color:var(--lime)}
+#sampleHint{font-size:13px;color:#e5ecf0;line-height:1.6}
+#planStatus{scroll-margin-top:15px}
+@media(max-width:820px){#recordCards{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){#recordings{padding:10px}#recordCards{gap:6px}#recordCards button{padding:9px;font-size:12px}#recordCards button strong{font-size:20px}#recordCards button small{font-size:10.5px}#prices button{padding:6px 7px;font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -351,17 +520,28 @@ dialog .action{padding:6px 8px}
  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
  <symbol id="arr" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
-<header><div class="frame between">
-  <div class="brand flex"><svg aria-hidden="true" class="logo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 4h15v5H2zm0 9h23v5H2zm0 9h16v5H2zM21 4h9v5h-9zm0 18h9v5h-9z"/></svg>SQL Query Visualiser<span class="badge">NC-s / DATA LAB</span></div>
-  <div class="nav flex"><span class="status flex" data-zh="本機模擬">Local simulation</span>
-   <button class="action text" id="share" data-tip="Copy scenario link|複製情境連結"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span data-zh="複製連結">Copy link</span></button>
-   <button class="action text" id="notes" data-tip="How it works|模型說明"><svg aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
-   <div class="lang flex" aria-label="Language / 語言" role="group"><button id="en" aria-pressed="true" lang="en">EN</button><button id="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
-  </div>
-</div></header>
+<header class="lab-head">
+  <nav class="lab-nav frame" aria-label="NC-s">
+    <a id="portfolio" href="https://nc-s.github.io/?lang=en#projects" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
+      <svg class="lab-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10 16 3l13 7-13 7z" fill="currentColor" fill-opacity=".15"/><path d="m3 16 13 7 13-7M3 22l13 7 13-7"/><path d="m11 10 5-2.8 5 2.8-5 2.7Z" stroke="none" fill="currentColor"/></svg>
+      <strong>NC-s</strong>
+      <span id="backLink" class="lab-back">Portfolio</span>
+      <svg class="exit-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+    </a>
+    <div class="nav-tools">
+      <span class="local-caption" id="localCaption">Local simulation</span>
+      <button type="button" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m-4-8 2-2a4 4 0 1 1 6 6l-2 2"/></svg><span id="shareText">Copy setup</span></button>
+      <button id="notes" data-tip="How it works|模型說明"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg><span data-zh="模型說明">How it works</span></button>
+      <div role="group" aria-label="Language / 語言" class="locales">
+        <button lang="en" aria-label="English" id="en" aria-pressed="true">EN</button>
+        <button lang="zh-Hant" aria-label="繁體中文" id="zh" aria-pressed="false">繁中</button>
+      </div>
+    </div>
+  </nav>
+</header>
 <main class="frame">
   <section class="mast between">
-    <div><h1 data-zh="比較查詢計劃">Compare query plans</h1><p id="subtitle"></p></div>
+    <div><h1 id="labTitle" data-zh="SQL 查詢視覺化">SQL Query Visualiser</h1><p id="subtitle"></p></div>
     <div class="presets flex">
       <button id="guideStart" class="action"><svg aria-hidden="true"><path d="m6 4 13 8-13 8Z" transform="scale(.68)"/></svg><span id="guideLabel"></span></button>
       <button data-preset="seek" class="action" data-zh="精準搜尋">Targeted seek</button>
@@ -373,6 +553,7 @@ dialog .action{padding:6px 8px}
     <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
     <div class="flex">
       <button class="action" id="previousStep" data-zh="上一步">Back</button>
+      <button class="action" hidden id="guideAction"></button>
       <button class="action" id="nextStep"></button>
     </div>
   </section>
@@ -501,6 +682,10 @@ dialog .action{padding:6px 8px}
            </select><svg aria-hidden="true"><use href="#v"/></svg></div></div>
          </div>
          <table><thead><tr><th data-zh="設計">Design</th><th data-zh="項目變動">Entry edits</th><th data-zh="欄位位元組">Field bytes</th></tr></thead><tbody id="costTable"></tbody></table>
+         <div id="guidedWrite" class="between" hidden>
+           <div role="status"><strong id="writeDelta"></strong><p id="writeReason" class="help"></p></div>
+           <button class="action" id="finishWrite" data-zh="完成">Finish</button>
+         </div>
          <p id="writeSummary"></p>
          <details><summary data-zh="計算假設">Counting assumptions</summary>
            <p class="help" data-zh="每個鍵值或包含欄位以 4 位元組計算。每次新增或刪除計一次項目變動，修改索引鍵計兩次，僅修改包含欄位計一次。每次按整個索引項目的欄位計算。額外兩個獨立索引分別只含分店、金額，亦可與所選設計重複。未計入列位置、頁面分割、鎖定、日誌或資料表本身寫入量。">Each integer field counts as four bytes. An insert or delete edits one entry. Changing a key edits two. Changing an included field edits one. Each edit counts all fields in the entry. Extra indexes are independent key-only copies on branch and amount, even if redundant. Row locators, page splits, locks, logging and table writes are excluded.</p>
@@ -511,8 +696,93 @@ dialog .action{padding:6px 8px}
          <div class="between pager"><span id="range" class="tag"></span><div class="flex"><button class="action" id="prev" data-tip="Previous page|上一頁"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="action" id="next" data-tip="Next page|下一頁"><svg aria-hidden="true"><use href="#arr"/></svg></button></div></div>
        </div>
      </section>
+     <section class="panel study" id="curve" aria-labelledby="curveTitle">
+       <div class="between wrap">
+         <h2 id="curveTitle" data-zh="查詢臨界點">Tipping point</h2>
+         <button class="action" id="tipExample" data-zh="體驗旺角案例">Try Mong Kok example</button>
+       </div>
+       <p class="help" id="curveScope"></p>
+       <div class="between wrap" id="curveLegend">
+         <div class="flex wrap">
+           <span class="scanKey"><span data-zh="全表掃描">Table scan</span> <b id="tipScan"></b></span>
+           <span class="indexKey"><span data-zh="非覆蓋索引">Non-covering</span> <b id="tipIndex"></b></span>
+         </div>
+         <output id="tipSelected" for="curveMin"></output>
+       </div>
+       <div id="plot">
+         <svg id="plotSvg" aria-hidden="true" preserveAspectRatio="none">
+           <g id="grid"></g><path id="area"/><path id="line"/><path id="scanLine"/>
+           <path id="marker"/><circle id="pointer" r="5"/>
+         </svg>
+         <input id="curveMin" type="range" min="0" max="1000" step="10" aria-labelledby="curveLabel" aria-describedby="tipReadout">
+       </div>
+       <div id="curveLabel" data-zh="最低訂單金額（港元） · 拖曳或以方向鍵調整查詢">Minimum order total (HK$) · Drag or use arrow keys to change the query</div>
+       <p id="tipReadout" class="mono"></p>
+       <div class="between wrap" id="crossing">
+         <div><h3 id="crossTitle"></h3><p id="crossDetail" class="help"></p></div>
+         <div id="tipActions" class="flex wrap">
+           <button class="action" id="tipLeft"></button>
+           <button class="action" id="tipRight"></button>
+           <button class="action" id="tipZoom"></button>
+         </div>
+       </div>
+       <p class="help" data-zh="每隔 HK$10 計算一次。頁數只代表此模擬所觸及的不同頁面。SQL Server 會按統計資料、資料列大小和其他成本選擇計劃，並無固定的金額臨界點。">Each point counts distinct simulated pages at HK$10 intervals. This crossover is specific to the model. SQL Server weighs statistics, row widths and other costs when choosing a plan.</p>
+     </section>
     </div>
   </div>
+  <section class="panel study" id="actualPlan" aria-labelledby="actualTitle">
+    <div class="between wrap">
+      <div><div class="eyebrow">SQL Server · ShowPlan XML</div>
+        <h2 id="actualTitle" data-zh="實際執行計劃">Actual Execution Plan</h2>
+      </div>
+      <div class="flex wrap">
+        <button class="action" hidden id="clearPlan" data-zh="清除計劃">Clear plan</button>
+        <button class="action" id="openPlan" data-zh="匯入 .sqlplan 或 XML">Import .sqlplan or XML</button>
+        <input hidden type="file" id="planFile" accept=".sqlplan,.xml" aria-labelledby="openPlan">
+      </div>
+    </div>
+    <section id="recordings" aria-labelledby="recordingsTitle">
+      <div class="between wrap">
+        <div><h3 id="recordingsTitle" data-zh="SQL Server 2022 實測 · 來源資料表邏輯讀取" >SQL Server 2022 · Source table logical reads</h3>
+        <p class="help" data-zh="開發人員版 · 32,768 筆合成訂單 · 旺角 · 選擇門檻及方案，檢視記錄。">Developer edition · 32,768 synthetic orders · Mong Kok · Select a threshold and a plan to inspect.</p></div>
+        <div class="flex" id="prices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+      </div>
+      <div id="recordCards"></div>
+      <p id="sampleHint" aria-live="polite"></p>
+      <p class="help" data-zh="讀取數只計來源資料表，時間包括寫入結果。每組只記錄一次，環境及執行計劃會影響結果。圖表的模擬頁數與這些實測值分開計算。">Source reads exclude writing the result. Times include that write. Each capture is a single observation. These measurements are independent of the simulation above.</p>
+    </section>
+    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含檔案或量度結果。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and measurements.</p>
+    <details id="capture">
+      <summary data-zh="在 SQL Server 擷取實際計劃">Capture a plan in SQL Server</summary>
+      <ol>
+        <li data-zh="按「複製測試批次」，在 SSMS 開啟 SQL Server 2016 或更新版本的全新測試連線。需要執行權限、SHOWPLAN 權限及可建立暫存資料表的環境。">Use Copy batch. In SSMS, open a fresh SQL Server 2016+ test session with permission to run the batch, create temporary tables and use SHOWPLAN.</li>
+        <li data-zh="保持「包括實際執行計劃」關閉（Ctrl+M 可切換），貼上整個批次，按 F5。檢查四個結果集是否相同，並在「訊息」查看來源資料表的邏輯讀取和執行時間。">Keep Include Actual Execution Plan off (Ctrl+M toggles it). Paste the full batch and run it (F5). Check that all four result sets agree. In Messages, inspect source table logical reads and execution times.</li>
+        <li data-zh="依次開啟四個 STATISTICS XML 結果，分別另存為 .sqlplan 或 .xml，再逐一匯入以比較來源運算子。">Open each of the four STATISTICS XML results. Save each as a separate .sqlplan or .xml file. Import one at a time to inspect its source operators.</li>
+      </ol>
+    </details>
+    <p id="planStatus" role="status"></p>
+    <div id="planResults" hidden>
+      <div class="planTop">
+        <div class="field"><label for="statement" data-zh="查詢陳述式">Statement</label>
+          <div class="input-wrap"><select id="statement"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
+        </div>
+        <div><span data-zh="估計列數">Est. rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="CPU 時間">CPU</span><strong id="planCPU"></strong></div>
+        <div><span data-zh="經過時間">Elapsed</span><strong id="planElapsed"></strong></div>
+      </div>
+      <p id="planKind"></p>
+      <p id="planNote" class="help"></p>
+      <table id="operatorTree" aria-labelledby="actualTitle">
+        <thead><tr>
+          <th data-zh="運算子 · 由外至內">Operator · root first</th><th data-zh="估計列數／次">Est. rows / run</th>
+          <th data-zh="執行次數">Executions</th><th data-zh="實際列數">Actual rows</th><th data-zh="邏輯讀取">Logical reads</th>
+          <th data-zh="CPU 毫秒">CPU ms</th><th data-zh="經過毫秒">Elapsed ms</th>
+        </tr></thead><tbody id="planNodes"></tbody>
+      </table>
+      <p class="help" data-zh="「—」表示檔案缺少完整數據。實際列數、執行次數、邏輯讀取和 CPU 時間按所有執行緒加總。經過時間採用最長執行緒時間。父運算子可包含子運算子時間，請勿跨列加總。">A dash means incomplete or absent data. Actual rows, executions, logical reads and CPU sum across threads. Elapsed time shows the longest thread. Parent times can include child work, so avoid adding times across operators.</p>
+      <p class="help" data-zh="邏輯讀取可多次計算同一頁。此處只顯示檔案所記錄的資料，調整上方模擬不會改變實測數據。">Logical reads can count a page repeatedly. Imported values stay fixed when you adjust the simulation above.</p>
+    </div>
+  </section>
   <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>
 </main>
 <dialog id="model" aria-labelledby="modelTitle">
@@ -531,6 +801,7 @@ dialog .action{padding:6px 8px}
 </dialog>
 <div id="toast" hidden role="status"></div>
 <script>
+const labMeasurements={"version":"16.0.4335.5","cases":[{"min":500,"size":32768,"rows":4027,"reads":[90,4041,16,16],"plans":[{"lab":"baseline","rows":5671.3,"cpu":14,"elapsed":14,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":5671.3,"actual":4027,"reads":4037,"cpu":13,"elapsed":13,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Table Scan","est":5671.3,"actual":4027,"reads":90,"cpu":5,"elapsed":5,"executions":1}],"runtime":true},{"lab":"narrow","rows":5671.3,"cpu":14,"elapsed":14,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":5671.3,"actual":4027,"reads":4037,"cpu":14,"elapsed":14,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Nested Loops","est":5671.3,"actual":4027,"reads":null,"cpu":5,"elapsed":5,"executions":1},{"id":3,"parent":1,"depth":2,"op":"Index Seek","est":5671.3,"actual":4027,"reads":14,"cpu":1,"elapsed":1,"executions":1},{"id":5,"parent":1,"depth":2,"op":"RID Lookup","est":1,"actual":4027,"reads":4027,"cpu":3,"elapsed":3,"executions":4027}],"runtime":true},{"lab":"covered","rows":5671.3,"cpu":9,"elapsed":9,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":5671.3,"actual":4027,"reads":4037,"cpu":8,"elapsed":8,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":5671.3,"actual":4027,"reads":16,"cpu":1,"elapsed":1,"executions":1}],"runtime":true},{"lab":"automatic","rows":5671.3,"cpu":8,"elapsed":8,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":5671.3,"actual":4027,"reads":4037,"cpu":8,"elapsed":8,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":5671.3,"actual":4027,"reads":16,"cpu":1,"elapsed":1,"executions":1}],"runtime":true}]},{"min":900,"size":32768,"rows":815,"reads":[90,820,6,6],"plans":[{"lab":"baseline","rows":1615.61,"cpu":6,"elapsed":6,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1615.61,"actual":815,"reads":817,"cpu":5,"elapsed":5,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Table Scan","est":1615.61,"actual":815,"reads":90,"cpu":4,"elapsed":4,"executions":1}],"runtime":true},{"lab":"narrow","rows":1615.61,"cpu":3,"elapsed":3,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1615.61,"actual":815,"reads":817,"cpu":3,"elapsed":3,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Nested Loops","est":1615.61,"actual":815,"reads":null,"cpu":1,"elapsed":1,"executions":1},{"id":3,"parent":1,"depth":2,"op":"Index Seek","est":1615.61,"actual":815,"reads":5,"cpu":0,"elapsed":0,"executions":1},{"id":5,"parent":1,"depth":2,"op":"RID Lookup","est":1,"actual":815,"reads":815,"cpu":0,"elapsed":0,"executions":815}],"runtime":true},{"lab":"covered","rows":1615.61,"cpu":2,"elapsed":2,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1615.61,"actual":815,"reads":817,"cpu":2,"elapsed":2,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":1615.61,"actual":815,"reads":6,"cpu":0,"elapsed":0,"executions":1}],"runtime":true},{"lab":"automatic","rows":1615.61,"cpu":2,"elapsed":2,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1615.61,"actual":815,"reads":817,"cpu":2,"elapsed":2,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":1615.61,"actual":815,"reads":6,"cpu":0,"elapsed":0,"executions":1}],"runtime":true}]},{"min":910,"size":32768,"rows":712,"reads":[90,717,6,6],"plans":[{"lab":"baseline","rows":1451.63,"cpu":5,"elapsed":5,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1451.63,"actual":712,"reads":713,"cpu":5,"elapsed":5,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Table Scan","est":1451.63,"actual":712,"reads":90,"cpu":4,"elapsed":4,"executions":1}],"runtime":true},{"lab":"narrow","rows":1451.63,"cpu":3,"elapsed":3,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1451.63,"actual":712,"reads":713,"cpu":2,"elapsed":2,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Nested Loops","est":1451.63,"actual":712,"reads":null,"cpu":1,"elapsed":1,"executions":1},{"id":3,"parent":1,"depth":2,"op":"Index Seek","est":1451.63,"actual":712,"reads":5,"cpu":0,"elapsed":0,"executions":1},{"id":5,"parent":1,"depth":2,"op":"RID Lookup","est":1,"actual":712,"reads":712,"cpu":0,"elapsed":0,"executions":712}],"runtime":true},{"lab":"covered","rows":1451.63,"cpu":1,"elapsed":1,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1451.63,"actual":712,"reads":713,"cpu":1,"elapsed":1,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":1451.63,"actual":712,"reads":6,"cpu":0,"elapsed":0,"executions":1}],"runtime":true},{"lab":"automatic","rows":1451.63,"cpu":2,"elapsed":2,"nodes":[{"id":0,"parent":null,"depth":0,"op":"Table Insert","est":1451.63,"actual":712,"reads":713,"cpu":1,"elapsed":1,"executions":1},{"id":1,"parent":0,"depth":1,"op":"Index Seek","est":1451.63,"actual":712,"reads":6,"cpu":0,"elapsed":0,"executions":1}],"runtime":true}]}]};
 'use strict';
 const QueryScenarios = (() => {
   const defaults = {
@@ -583,7 +854,11 @@ const QueryScenarios = (() => {
     const step = Number(p.get('step')) - 1;
     const guide = Number.isInteger(step) && step>=0 && step<steps.length ? step : -1;
     const lang = ['zh','zh-Hant'].includes(p.get('lang')) ? 'zh-Hant':'en';
-    if (guide>=0) return {lang, guide, state:make(steps[guide][0])};
+    if(guide>=0) {
+      const state=make(steps[guide][0]);
+      if(guide===steps.length-1 && /^[012]$/.test(p.get('extras')||'')) state.extras=Number(p.get('extras'));
+      return {lang,guide,state};
+    }
     const state=make(p.get('scenario'));
     for (const [k,opts] of Object.entries(choices)){
       const v=opts.find(v=>String(v)===p.get(k));
@@ -600,7 +875,10 @@ const QueryScenarios = (() => {
   function toSearch(state,lang,guide=-1) {
     const scenario=nameFor(state);
     const p=new URLSearchParams({lang, scenario});
-    if (guide>=0) p.set('step',String(guide+1));
+    if (guide>=0) {
+      p.set('step',String(guide+1));
+      if(guide===steps.length-1) p.set('extras',state.extras);
+    }
     else if (scenario==='custom') {
       for (const k of Object.keys(choices)) if(state[k]!==defaults[k]) p.set(k,state[k]);
     }
@@ -647,10 +925,7 @@ const QueryEngine = ((cfg) => {
       }
       return indexes.get(name);
     }
-    function indexPath({branch,min,key},cover,rows){
-      const expected=new Set(rows.map(row=>row.id));
-      const index=indexFor(key,cover);
-      const reads=new Map(),extra=new Map();
+    function lowerBound({branch,min,key},index,reads){
       const seekBranch=key[0]==='b' && branch>0;
       const seekTotal=key[0]==='t' && min>0;
       const seek=seekBranch || seekTotal;
@@ -667,6 +942,13 @@ const QueryEngine = ((cfg) => {
           else end=mid;
         }
       }
+      return {start,seek,seekBranch};
+    }
+    function indexPath({branch,min,key},cover,rows){
+      const expected=new Set(rows.map(row=>row.id));
+      const index=indexFor(key,cover);
+      const reads=new Map(),extra=new Map();
+      const {start,seek,seekBranch}=lowerBound({branch,min,key},index,reads);
       let candidates=0,lookups=0,returned=0,same=true,preFiltered=0,postFiltered=0;
       for(let i=start;i<n;i++){
         const e=index[i], page=Math.floor(i/capacity);
@@ -703,7 +985,45 @@ const QueryEngine = ((cfg) => {
       return {rows,full,pages,covered,narrow,active:query.cover?covered:narrow,before,
         same:covered.same && narrow.same && (!before || before.same)};
     }
-    return {compare,n,skew,counts};
+    // One pass gives all 101 thresholds. A heap page is visited if at least
+    // one entry on it passes the predicates available *before* the lookup.
+    const curves=new Map();
+    function curve({branch,key}){
+      const id=key+branch;
+      if(curves.has(id))return curves.get(id);
+      const index=indexFor(key,false), hasBranch=key.includes('b'), hasTotal=key.includes('t');
+      const bins=cfg.choices.min.map(min=>({min,rows:0,lookups:0,heapPages:0}));
+      for(let page=0;page<pages;page++){
+        let last=-1;
+        for(let i=page*capacity;i<(page+1)*capacity;i++){
+          const r=heap[i], matches=!branch || r.b===branch;
+          const bucket=Math.floor(r.t/10);
+          if(matches) bins[bucket].rows++;
+          if(matches || !hasBranch){
+            const eligible=hasTotal?bucket:bins.length-1;
+            bins[eligible].lookups++;
+            last=Math.max(eligible,last);
+          }
+        }
+        if(last>=0)bins[last].heapPages++;
+      }
+      const stop=counts.slice(0,branch+1).reduce((a,b)=>a+b,0);
+      for(let i=bins.length-1;i>=0;i--){
+        const point=bins[i], next=bins[i+1];
+        if(next)for(const k of ['rows','lookups','heapPages'])point[k]+=next[k];
+        const probes=new Map();
+        const {start,seekBranch}=lowerBound({branch,key,min:point.min},index,probes);
+        // Range pages include the first different branch (end probe).
+        const first=Math.floor(start/capacity);
+        const last=seekBranch?Math.min(pages-1,Math.floor(stop/capacity)):pages-1;
+        point.indexPages=last-first+1;
+        for(const page of probes.keys()) if(page<first || page>last)point.indexPages++;
+        point.cost=point.indexPages+point.heapPages;
+      }
+      curves.set(id,bins);
+      return bins;
+    }
+    return {compare,curve,n,skew,counts};
   }
 
   // A key change counts as removing an old entry and inserting a new one.
@@ -751,8 +1071,12 @@ const QuerySql = ((cfg) => {
     const run=(target,hint,label)=>[
       "PRINT '"+label+"';",
       'SET STATISTICS IO ON;',
+      'SET STATISTICS TIME ON;',
+      'SET STATISTICS XML ON;',
       'INSERT INTO @'+target,
       select(hint),
+      'SET STATISTICS XML OFF;',
+      'SET STATISTICS TIME OFF;',
       'SET STATISTICS IO OFF;'
     ].join('\n');
     const verify=['narrow','covered','automatic'].map(target=>
@@ -760,11 +1084,13 @@ const QuerySql = ((cfg) => {
     const batch=[
       '-- SQL Query Visualiser | SQL Server 2016+ | Run the entire batch in a fresh session.',
       '-- Uses a local temporary heap and table variables only. No permanent objects.',
-      '-- The Messages pane reports actual IO. Enable the actual plan in SSMS before execution.',
+      '-- Use a test database with SHOWPLAN permission. Keep Include Actual Execution Plan OFF (Ctrl+M toggles it).',
+      '-- Run once (F5). Save each of four STATISTICS XML results as a separate .sqlplan or .xml file.',
+      '-- Messages shows STATISTICS IO and TIME. Compare execution times separately from compilation.',
       '-- Browser counts model distinct fixed-capacity pages. Do not expect equal IO figures.',
       '-- Each measured query writes to a separate table variable for result comparison.',
       '-- Read the statistics for #NcsQueryLabOrders. Index builds are outside the measured statements.',
-      '-- Rows: '+size+' | Profile: '+skew+' | Focus: '+(cover?'covering':'key-only')+' index.',
+      '-- Rows '+size+' | Profile '+skew+' | Focus '+(cover?'covering':'key-only')+' index.',
       '',
       "IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL",
       "   THROW 51000, 'Temporary name in use. Start a new session.', 1;",
@@ -809,6 +1135,8 @@ const QuerySql = ((cfg) => {
       'IF @hadNoCount = 0 SET NOCOUNT OFF;',
       'END TRY',
       'BEGIN CATCH',
+      '    SET STATISTICS XML OFF;',
+      '    SET STATISTICS TIME OFF;',
       '    SET STATISTICS IO OFF;',
       "    IF OBJECT_ID('tempdb.."+table+"') IS NOT NULL DROP TABLE "+table+';',
       '    IF @hadNoCount = 0 SET NOCOUNT OFF;',
@@ -821,6 +1149,333 @@ const QuerySql = ((cfg) => {
   return {build};
 })(typeof module==='undefined'?QueryScenarios:require('./scenarios.js'));
 if(typeof module!=='undefined') module.exports=QuerySql;
+
+'use strict';
+function QueryCurve({$,text,num,t,changeState,example}){
+  let points,scan,left,right,zoom=false;
+  const input=$('curveMin');
+  input.oninput=()=>changeState('min',Number(input.value));
+  $('tipExample').onclick=example;
+  $('tipLeft').onclick=()=>changeState('min',left.min);
+  $('tipRight').onclick=()=>changeState('min',right.min);
+  $('tipZoom').onclick=()=>{
+    zoom=!zoom;
+    if(zoom)changeState('min',left.min);
+    else plot();
+  };
+  // Use a native range control for hit testing, touch and keyboard behaviour.
+  // Match the SVG coordinates to the control's thumb travel in CSS pixels.
+  function plot(){
+    const width=$('plot').clientWidth;
+    if(!points || !width)return;
+    const start=zoom?Math.max(0,left.min/10-3):0, end=zoom?Math.min(100,right.min/10+3):100;
+    input.min=start*10;
+    input.max=end*10;
+    input.value=selected.min;
+    text('tipZoom',zoom?t('Full range','完整範圍'):t('Zoom in','放大'));
+    const slice=points.slice(start,end+1);
+    const low=zoom?Math.min(scan,...slice.map(p=>p.cost)):0;
+    const high=Math.max(scan,...slice.map(p=>p.cost));
+    const x=i=>38+(width-58)*(i-start)/(end-start);
+    const y=p=>154-134*(p-low)/(high-low);
+    const svg=$('plotSvg');
+    svg.setAttribute('viewBox','0 0 '+width+' 190');
+    const grid=$('grid');
+    grid.replaceChildren();
+    function tick(value,x,y,anchor){
+      const el=document.createElementNS(svg.namespaceURI,'text');
+      for(const [k,v] of Object.entries({x,y,'text-anchor':anchor}))el.setAttribute(k,v);
+      el.textContent=num(value);
+      grid.append(el);
+    }
+    const ticks=zoom?[low,scan,high]:[low,Math.round(scan/2),scan,high];
+    for(const value of new Set(ticks)){
+      if(value!==scan && Math.abs(y(value)-y(scan))<15)continue;
+      tick(value,29,y(value)+4,'end');
+      const line=document.createElementNS(svg.namespaceURI,'path');
+      line.setAttribute('d','M38 '+y(value)+' H'+x(end));
+      grid.append(line);
+    }
+    const step=zoom?Math.max(1,Math.ceil((end-start)/(width<440?4:8))):width<440?25:10;
+    for(let i=start;i<=end;i+=step)tick(i*10,x(i),178,'middle');
+    const d=slice.map((p,i)=>(i?'L':'M')+x(start+i)+' '+y(p.cost)).join(' ');
+    $('line').setAttribute('d',d);
+    $('area').setAttribute('d',d+' V'+y(scan)+' H38Z');
+    $('scanLine').setAttribute('d','M38 '+y(scan)+' H'+x(end));
+    const marker=x(selected.min/10);
+    $('marker').setAttribute('d','M'+marker+' 10 V154');
+    $('pointer').setAttribute('cx',marker);
+    $('pointer').setAttribute('cy',y(selected.cost));
+  }
+  new ResizeObserver(plot).observe($('plot'));
+  let selected;
+  return (state,source,pages,branch)=>{
+    const series=source.curve(state);
+    if(series!==points){
+      points=series;
+      scan=pages;
+      zoom=false;
+      // Ignore exact ties while looking for a change in which path reads less.
+      right=points.find((p,i)=>p.cost<scan && points.slice(0,i).some(q=>q.cost>scan));
+      left=right && points.slice(0,right.min/10).reverse().find(p=>p.cost>scan);
+    }
+    const p=selected=points[state.min/10];
+    if(zoom && (state.min<left.min-30 || state.min>right.min+30))zoom=false;
+    text('curveScope',branch+' · '+[...state.key].map(k=>QueryScenarios.keys[k]).join(', ')+
+      ' · '+num(state.size)+t(' orders · Distinct pages',' 筆訂單 · 不同頁數'));
+    text('tipScan',num(scan));
+    text('tipIndex',num(p.cost));
+    text('tipSelected','HK$'+num(state.min));
+    const orders=num(p.rows)+t(' orders',' 筆訂單')+' ('+(p.rows/state.size*100).toFixed(2)+'%)';
+    text('tipReadout',orders+' · '+num(p.lookups)+t(' lookups',' 次回表')+' · '+
+      p.indexPages+t(' index + ',' 頁索引 + ')+p.heapPages+t(' table = ',' 頁資料 = ')+p.cost+t(' pages',' 頁'));
+    input.setAttribute('aria-valuetext','HK$'+num(state.min)+' · '+orders+' · '+p.cost+t(' pages',' 頁'));
+    $('tipExample').hidden=state.branch===2 && state.key==='bt' && state.skew==='retail' && state.size===32768;
+    $('tipActions').hidden=!right;
+    if(right){
+      text('tipLeft','HK$'+left.min);
+      text('tipRight','HK$'+right.min);
+      for(const [k,v] of [['tipLeft',left],['tipRight',right]])$(k).setAttribute('aria-pressed',String(v===p));
+      text('crossTitle',t('Fewer pages · scan at HK$','較少頁數 · HK$')+left.min+t(', index at HK$',' 時選全表掃描，HK$')+right.min+t('',' 時選非覆蓋索引'));
+      text('crossDetail',t('Non-covering ','非覆蓋索引 ')+left.cost+' → '+right.cost+t(' pages. Scan stays at ',' 頁，全表掃描維持 ')+scan+t('.',' 頁。'));
+    }else{
+      const cheaper=points.some(q=>q.cost<scan);
+      text('crossTitle',t('No crossover in this range','此範圍內沒有交叉點'));
+      text('crossDetail',state.key==='b'?t('The total is checked after lookup, so the page count stays flat.','金額要回表後才能檢查，讀取頁數因此不變。'):
+        cheaper?t('The non-covering index never visits more pages than the scan.','非覆蓋索引觸及的頁數一直低於或等於全表掃描。'):
+        t('The scan never visits more pages than the non-covering index.','全表掃描觸及的頁數一直低於或等於非覆蓋索引。'));
+    }
+    plot();
+  };
+}
+
+'use strict';
+const QueryPlans=(()=>{
+  const maxBytes=8*1024*1024;
+  const names='Index Seek|Index Scan|Table Scan|Clustered Index Seek|Clustered Index Scan|Key Lookup|RID Lookup|Nested Loops|Hash Match|Merge Join|Filter|Sort|Top|Compute Scalar|Table Insert|Index Insert|Clustered Index Insert|Table Update|Index Update|Clustered Index Update|Table Delete|Index Delete|Clustered Index Delete|Table Spool|Index Spool|Window Spool|Window Aggregate|Sequence|Sequence Project|Segment|Stream Aggregate|Concatenation|Parallelism|Adaptive Join|Assert|Bitmap|Constant Scan|Remote Query|Remote Scan|Table-valued function|Columnstore Index Scan|Clustered Columnstore Index Scan'.split('|');
+  const operators=new Map(names.map(x=>[x.toLowerCase(),x]));
+  function number(el,key){
+    const value=el?.getAttribute(key);
+    if(!value || value.length>32 || !/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value))return null;
+    const n=Number(value);
+    return Number.isFinite(n)?n:null;
+  }
+  function operator(el){
+    const value=operators.get((el.getAttribute('PhysicalOp')||'').toLowerCase());
+    const logical=operators.get((el.getAttribute('LogicalOp')||'').toLowerCase());
+    if(logical==='Key Lookup' || logical==='RID Lookup')return logical;
+    const lookup=[...el.children].find(e=>/^(IndexScan|TableScan)$/.test(e.localName) &&
+      /^(true|1)$/i.test(e.getAttribute('Lookup')));
+    if(lookup)return value==='RID Lookup' || lookup.localName==='TableScan'?'RID Lookup':'Key Lookup';
+    return value || null;
+  }
+  function summarise(el,parent,depth){
+    const info=[...el.children].find(e=>e.localName==='RunTimeInformation');
+    const threads=info?[...info.children].filter(e=>e.localName==='RunTimeCountersPerThread'):[];
+    function metric(key,aggregate=(a,b)=>a+b){
+      const values=threads.map(e=>number(e,key));
+      if(!values.length || values.includes(null))return null;
+      const n=values.reduce((a,b)=>aggregate(a,b));
+      return Number.isFinite(n)?n:null;
+    }
+    return {id:number(el,'NodeId'),parent,depth,op:operator(el),est:number(el,'EstimateRows'),
+      actual:metric('ActualRows'),reads:metric('ActualLogicalReads'),cpu:metric('ActualCPUms'),
+      elapsed:metric('ActualElapsedms',Math.max),executions:metric('ActualExecutions')};
+  }
+  function parse(buffer){
+    if(buffer.byteLength>maxBytes)throw Error('size');
+    const [a,b]=new Uint8Array(buffer);
+    const encoding=a===0xff || b===0?'utf-16le':a===0xfe || a===0?'utf-16be':'utf-8';
+    const xml=new TextDecoder(encoding,{fatal:true}).decode(buffer);
+    // Parse a detached document only. Disallow DTDs, entities and processing
+    // instructions before parsing. Never insert XML nodes or raw attributes.
+    if(/<!\s*(?:DOCTYPE|ENTITY)|<\?(?!xml\s)/i.test(xml))throw Error('invalid');
+    const doc=new DOMParser().parseFromString(xml,'application/xml');
+    const root=doc.documentElement,ns=root.namespaceURI;
+    if(root.localName!=='ShowPlanXML' || (ns && ns!=='http://schemas.microsoft.com/sqlserver/2004/07/showplan') ||
+      doc.getElementsByTagNameNS('*','parsererror').length)throw Error('invalid');
+    const plans=[];
+    let total=0;
+    for(const query of root.getElementsByTagNameNS(ns,'QueryPlan')){
+      const stmt=query.parentElement;
+      const source=stmt.getAttribute('StatementText')||'';
+      const target=/\binsert\s+(?:into\s+)?@(baseline|narrow|covered|automatic)\b/i.exec(source);
+      const lab=target && /#NcsQueryLabOrders\b/i.test(source)?target[1].toLowerCase():null;
+      const times=[...query.children].find(e=>e.localName==='QueryTimeStats');
+      const nodes=[];
+      function visit(node,parent,depth,nesting){
+        if(nesting>192)throw Error('complex');
+        for(const child of node.children){
+          if(child.namespaceURI!==ns || child.localName==='QueryPlan')continue;
+          if(child.localName==='RelOp'){
+            if(++total>2000)throw Error('complex');
+            const pos=nodes.length;
+            nodes.push(summarise(child,parent,depth));
+            visit(child,pos,depth+1,nesting+1);
+          }else visit(child,parent,depth,nesting+1);
+        }
+      }
+      visit(query,null,0,0);
+      if(!nodes.length)continue;
+      const cpu=number(times,'CpuTime'),elapsed=number(times,'ElapsedTime');
+      const runtime=nodes.some(n=>[n.actual,n.reads,n.cpu,n.elapsed,n.executions].some(v=>v!==null));
+      plans.push({lab,rows:number(stmt,'StatementEstRows'),cpu,elapsed,nodes,runtime});
+    }
+    if(!plans.length)throw Error('empty');
+    return plans;
+  }
+  function view({$,text,t}){
+    const messages={
+      size:['Choose a plan up to 8 MiB.','請選擇不超過 8 MiB 的檔案。'],
+      invalid:['Unable to read this file. Choose a SQL Server ShowPlan XML file without a DTD or stylesheet.','無法讀取此檔案。請選擇不含 DTD 或樣式表的 SQL Server ShowPlan XML。'],
+      empty:['No relational operators found. Save a plan for a query with a data source.','找不到關聯運算子，請儲存包含資料來源的查詢計劃。'],
+      complex:['Save a smaller plan with up to 2,000 operators and fewer nested elements.','請選用較少巢狀元素、最多 2,000 個運算子的計劃。'],
+      busy:['Reading local plan…','正在讀取本機計劃…'],
+      idle:['Import a plan to inspect operators, row estimates and recorded reads.','匯入計劃後，即可查看運算子、估計列數和實際讀取資料。']
+    };
+    const labs={
+      baseline:['1 · Heap before indexing','1 · 建立索引前'],
+      narrow:['2 · Forced non-covering','2 · 強制非覆蓋索引'],
+      covered:['3 · Forced covering','3 · 強制覆蓋索引'],
+      automatic:['4 · Optimiser choice','4 · 最佳化器選擇']
+    };
+    const format=v=>v===null?'—':v>0 && (v<0.001 || v>=1e12)?v.toExponential(2):v.toLocaleString('en-US');
+    const ms=v=>format(v)+(v===null?'':' ms');
+    let plans=[],selected=0,status='idle',version=0;
+    let capture=0, recorded=false;
+    function chooseRecording(index){
+      version++;
+      recorded=true;
+      plans=labMeasurements.cases[capture].plans;
+      selected=index;
+      status='ok';
+      render();
+    }
+    const prices=labMeasurements.cases.map((sample,i)=>{
+      const b=document.createElement('button');
+      b.className='action';
+      b.textContent='HK$'+sample.min;
+      b.onclick=()=>{
+        capture=i;
+        chooseRecording(recorded?selected:1);
+      };
+      $('prices').append(b);
+      return b;
+    });
+    const labels=[['Table scan','全表掃描'],['Non-covering','非覆蓋索引'],['Covering','覆蓋索引'],['Optimiser choice','最佳化器自選']];
+    const cards=labels.map((_,i)=>{
+      const button=document.createElement('button');
+      for(const tag of ['span','strong','small'])button.append(document.createElement(tag));
+      button.setAttribute('aria-controls','planResults');
+      button.onclick=()=>{
+        chooseRecording(i);
+        $('planStatus').scrollIntoView({block:'start'});
+        $('statement').focus({preventScroll:true});
+      };
+      $('recordCards').append(button);
+      return button;
+    });
+    function showCapture(){
+      const sample=labMeasurements.cases[capture];
+      prices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===capture)));
+      cards.forEach((button,i)=>{
+        const plan=sample.plans[i];
+        button.setAttribute('aria-pressed',String(recorded&&i===selected));
+        button.children[0].textContent=t(...labels[i]);
+        button.children[1].textContent=format(sample.reads[i]);
+        button.children[2].textContent='CPU '+ms(plan.cpu)+' · '+t('Elapsed ','經過 ')+ms(plan.elapsed);
+      });
+      const common=t('All four plans returned '+format(sample.rows)+' matching rows. ','四個方案均傳回相同的 '+format(sample.rows)+' 筆訂單。');
+      text('sampleHint',common+(capture===0?
+        t('The narrow index required 14 reads for the seek and 4,027 for RID lookups. The covering index avoided the lookups.',
+          '非覆蓋索引的搜尋需要 14 次讀取，另有 4,027 次 RID 回表讀取。覆蓋索引省去回表。'):
+        t('The model crosses at HK$900–910. In this capture both thresholds still favour the scan over the non-covering index. The optimiser chose the covering index for both.',
+          '模型在 HK$900 至 HK$910 之間出現交叉。實測兩個門檻皆是全表掃描比非覆蓋索引讀取少，最佳化器兩次均選擇覆蓋索引。')));
+    }
+    const picker=$('planFile');
+    $('openPlan').onclick=()=>picker.click();
+    function reset(next){
+      recorded=false;
+      plans=[];
+      selected=0;
+      status=next;
+      version++;
+      render();
+    }
+    $('clearPlan').onclick=()=>reset('idle');
+    picker.onchange=async()=>{
+      const file=picker.files[0];
+      picker.value='';
+      if(!file)return;
+      reset('busy');
+      const id=version;
+      try{
+        if(file.size>maxBytes)throw Error('size');
+        const buffer=await file.arrayBuffer();
+        if(id!==version)return;
+        plans=parse(buffer);
+        selected=Math.max(0,plans.findIndex(p=>p.lab));
+        status='ok';
+      }catch(e){
+        if(id!==version)return;
+        status=Object.hasOwn(messages,e.message)?e.message:'invalid';
+      }
+      render();
+    };
+    $('statement').onchange=e=>{selected=Number(e.target.value);showCapture();detail();};
+    function detail(){
+      const p=plans[selected];
+      text('planEst',format(p.rows));
+      text('planCPU',ms(p.cpu));
+      text('planElapsed',ms(p.elapsed));
+      text('planKind',p.runtime?t('Runtime counters present','包含執行階段計數器'):
+        t('No operator runtime counters. For actual rows, capture an actual execution plan.','沒有運算子執行階段計數器。若要查看實際列數，請擷取實際執行計劃。'));
+      text('planNote',recorded?t('Table Insert writes the result and is excluded from the source read count. Its time is part of the statement.','Table Insert 負責寫入結果，讀取次數不計入來源表統計，時間則包含在陳述式內。'):p.lab?t('Lab statement identified by its INSERT target. Statement timing includes result capture. Check the source operators below.',
+        '按 INSERT 目標辨認測試陳述式。陳述式時間包括儲存結果的時間，請查看下方來源運算子。'):
+        t('No lab label recognised. Match the statement and filters in SSMS before comparing.',
+          '未能辨認測試標記，請在 SSMS 核對陳述式及篩選條件。'));
+      const body=$('planNodes');
+      body.replaceChildren();
+      const titles=[...$('operatorTree').tHead.rows[0].cells].map(c=>c.textContent);
+      p.nodes.forEach((n,i)=>{
+        const row=body.insertRow(),title=row.insertCell();
+        const name=n.op || t('Other operator','其他運算子');
+        row.className=/lookup/i.test(name)?'fetch':/seek/i.test(name)?'search':/scan/i.test(name)?'sweep':'';
+        title.style.setProperty('--level',Math.min(6,n.depth));
+        const label=document.createElement('strong'),ref=document.createElement('small');
+        label.textContent=name;
+        ref.textContent='#'+(i+1)+(n.parent===null?t(' · Root',' · 根節點'):t(' · Parent #',' · 上層 #')+(n.parent+1));
+        title.append(label,ref);
+        [n.est,n.executions,n.actual,n.reads,n.cpu,n.elapsed].forEach((v,k)=>{
+          const cell=row.insertCell();
+          cell.dataset.label=titles[k+1];
+          cell.textContent=format(v);
+        });
+      });
+    }
+    function render(){
+      showCapture();
+      const loaded=status==='ok';
+      $('planResults').hidden=!loaded;
+      $('clearPlan').hidden=status==='idle';
+      $('statement').replaceChildren();
+      $('planNodes').replaceChildren();
+      text('planStatus',recorded?t('Recorded · SQL Server '+labMeasurements.version+' · HK$'+labMeasurements.cases[capture].min+'+','實測記錄 · SQL Server '+labMeasurements.version+' · HK$'+labMeasurements.cases[capture].min+' 起'):loaded?plans.length+t(plans.length===1?' statement imported':' statements imported',' 個陳述式已匯入'):t(...messages[status]));
+      if(!loaded){
+        for(const id of ['planCPU','planEst','planElapsed','planNote','planKind'])text(id,'');
+        return;
+      }
+      plans.forEach((p,i)=>{
+        const name=p.lab?t('Lab ','測試 ')+t(...labs[p.lab]):t('Statement','陳述式');
+        $('statement').add(new Option('#'+(i+1)+' · '+name,String(i)));
+      });
+      $('statement').value=String(selected);
+      detail();
+    }
+    return render;
+  }
+  return {parse,view};
+})();
 
 (() => {
 'use strict';
@@ -835,6 +1490,11 @@ const cities = [
   ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
 ];
 
+const curve=QueryCurve({$,text,num,t,changeState,example(){
+  applyPreset('lookup');
+  changeState('min',900);
+}});
+const planView=QueryPlans.view({$,text,t});
 const cfg=QueryScenarios;
 const start=cfg.parse(location.search);
 let state=start.state,guide=start.guide,pin=null;
@@ -1104,6 +1764,17 @@ function drawWrites(){
   }
   const active=state.cover?wide:key;
   const extras=active.entries-active.components[0].entries;
+  const guided=guide===cfg.steps.length-1;
+  $('guidedWrite').hidden=!guided;
+  if(guided){
+    const original=QueryEngine.writes(cfg.make('writes'));
+    const delta=num(original.entries)+' → '+num(active.entries)+t(' entry edits',' 次項目變動')+
+      '  ·  '+num(original.bytes)+' → '+num(active.bytes)+t(' field bytes',' 個欄位位元組');
+    text('writeDelta',delta);
+    text('writeReason',t('Updating a total changes the total index twice per row. The branch index is untouched.',
+      '每次更新金額會先移除再加入金額索引項目，分店索引則不變。'));
+    if(state.extras===0) text('instruction',delta);
+  }
   text('writeSummary',t(
     'Each design changes '+num(state.batch)+' table '+(state.batch===1?'row':'rows')+'. The selected index adds '+num(active.components[0].entries)+' entry edits. Other indexes add '+num(extras)+'.',
     '每個方案都更改 '+num(state.batch)+' 筆資料。所選索引額外帶來 '+num(active.components[0].entries)+' 次項目變動，其他索引再增加 '+num(extras)+' 次。'));
@@ -1156,6 +1827,8 @@ function updateGuide(){
   $('guide').hidden=!enabled;
   pressed($('guideStart'),enabled);
   text('guideLabel',enabled?t('Exit guide','離開導覽'):t('Guide','導覽'));
+  $('guideAction').hidden=guide!==cfg.steps.length-1;
+  text('guideAction',state.extras===0?t('Restore both','還原兩個索引'):t('Remove extras','移除額外索引'));
   if(!enabled)return;
   const [,name,cn,body,translation]=cfg.steps[guide];
   text('stepNumber',t('Guided optimisation','查詢優化導覽')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
@@ -1187,6 +1860,7 @@ function render(change=true){
   text('count',num(result.length));
   showCode(QuerySql.build(state,result.length));
   drawComparison(report);
+  curve(state,source,pages,t(...cities[branch]));
   text('scanPages',num(pages));
   text('pages',r.cost);
   text('unit',t(r.cost===1?'page':'pages','頁'));
@@ -1200,10 +1874,10 @@ function render(change=true){
   paint('lookupMap',t('Table lookups','回表讀取'),r.extra);
   text('insight',explanation(branch,min,key,cover,r));
   drawPipeline(r,result.length);
+  updateGuide();
   drawWrites();
   if($('advanced').open) drawBars();
   table();
-  updateGuide();
   saveURL();
 }
 function selectStep(step){
@@ -1226,7 +1900,7 @@ function applyPreset(name){
   render();
 }
 function changeState(k,v){
-  if(guide>=0){guide=-1;pin=null;}
+  if(guide>=0 && !(guide===cfg.steps.length-1 && k==='extras')){guide=-1;pin=null;}
   state[k]=v;
   render();
 }
@@ -1241,6 +1915,8 @@ $('advanced').ontoggle=()=>{if($('advanced').open) drawBars();};
 $('wide').onclick=()=>changeState('cover',true);
 $('narrow').onclick=()=>changeState('cover',false);
 $('guideStart').onclick=()=>selectStep(guide>=0?-1:0);
+$('guideAction').onclick=()=>{tab('writes');changeState('extras',state.extras===0?2:0);};
+$('finishWrite').onclick=()=>selectStep(-1);
 $('previousStep').onclick=()=>selectStep(guide-1);
 $('nextStep').onclick=()=>selectStep(guide<cfg.steps.length-1?guide+1:-1);
 for(const id of ['branch','minimum','key','cover','size','skew','operation','batch','extras']){
@@ -1258,14 +1934,14 @@ function language(chinese){
   zh=chinese;
   document.documentElement.lang=zh?'zh-Hant':'en';
   document.title=t('SQL Query Visualiser','SQL 查詢視覺化')+' · NC-s';
-  pressed($('zh'),zh);
-  pressed($('en'),!zh);
+  updateNavigation(zh);
   for(const el of document.querySelectorAll('[data-zh]')) el.textContent=t(el.dataset.en,el.dataset.zh);
   for(const el of document.querySelectorAll('[data-tip]')){
     el.title=t(...el.dataset.tip.split('|'));
     el.setAttribute('aria-label',el.title);
   }
   $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name),i)));
+  planView();
   render(false);
 }
 $('en').onclick=()=>language(false);
@@ -1279,6 +1955,24 @@ if(Object.hasOwn(tabs,initialView)) tab(initialView);
 else if(guide===cfg.steps.length-1 || cfg.nameFor(state)==='writes') tab('writes');
 language(start.lang==='zh-Hant');
 })();
+
+function updateNavigation(chinese) {
+  const locale = chinese ? 'zh-Hant' : 'en'
+  const label = (english, traditional) => chinese ? traditional : english
+  const home = document.getElementById('portfolio')
+  home.href = 'https://nc-s.github.io/?lang=' + locale + '#projects'
+  home.setAttribute('aria-label',label('Back to NC-s portfolio in a new tab','在新分頁返回 NC-s 作品集'))
+  home.title = label('Back to portfolio','返回作品集')
+  document.getElementById('backLink').textContent = label('Portfolio','作品集')
+  document.getElementById('localCaption').textContent = label('Local simulation','本機模擬')
+  for (const id of ['en','zh']) {
+    document.getElementById(id).setAttribute('aria-pressed',String((id === 'zh') === !!chinese))
+  }
+  const share = document.getElementById('share')
+  share.title = label('Copy setup','複製設定')
+  share.setAttribute('aria-label',share.title)
+  document.getElementById('shareText').textContent = share.title
+}
 
 </script>
 </body>

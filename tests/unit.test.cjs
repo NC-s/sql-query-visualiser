@@ -109,3 +109,41 @@ test('seed and integer draws agree with an independent bigint transcription of t
     }
   }
 });
+test('guided removal retains step 5 and the selected extras across reloads',()=>{
+  for(const extras of [0,1,2]){
+    const state={...S.make('writes'),extras};
+    const parsed=S.parse(S.toSearch(state,'zh-Hant',4));
+    assert.equal(parsed.guide,4);
+    assert.deepEqual(parsed.state,state);
+  }
+  assert.equal(S.parse('?step=5&extras=99').state.extras,2);
+  const after=E.writes(S.parse('?step=5&extras=0').state);
+  assert.deepEqual([after.entries,after.bytes],[2000,24000]);
+});
+test('the full tipping curve agrees with the independent paths and is cached by branch and key',()=>{
+  function check(grid,state,thresholds){
+    const curve=grid.curve(state);
+    assert.equal(curve.length,101);
+    assert.equal(grid.curve({...state,min:980,cover:false}),curve);
+    for(const min of thresholds){
+      const a=grid.compare({...state,min}).narrow,b=curve[min/10];
+      assert.deepEqual([b.min,b.rows,b.lookups,b.heapPages,b.indexPages,b.cost],
+        [min,a.returned,a.lookups,a.extra.size,a.reads.size,a.cost]);
+    }
+  }
+  check(ds,S.make('seek'),S.choices.min);
+  assert.deepEqual(ds.curve(S.make('seek')).slice(90,92).map(p=>[p.cost,p.rows]),[[257,815],[253,712]]);
+  for(const skew of S.choices.skew){
+    const grid=E.dataset(8192,skew);
+    for(const branch of S.choices.branch)for(const key of S.choices.key)
+      check(grid,{branch,key},[0,10,490,900,910,990,1000]);
+  }
+});
+test('each measured statement brackets execution with IO and TIME',()=>{
+  const batch=SQL.build(S.make('seek'),4027).batch;
+  for(const target of ['baseline','narrow','covered','automatic']){
+    assert.ok(batch.includes('SET STATISTICS IO ON;\nSET STATISTICS TIME ON;\nSET STATISTICS XML ON;\nINSERT INTO @'+target));
+  }
+  assert.equal((batch.match(/SET STATISTICS XML OFF;\nSET STATISTICS TIME OFF;\nSET STATISTICS IO OFF;/g)||[]).length,4);
+  assert.match(batch,/Include Actual Execution Plan/);
+});
