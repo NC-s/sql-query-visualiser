@@ -6,9 +6,11 @@
 2. `src/engine.js` generates the synthetic heap and caches sorted arrays for each key and coverage combination. Changing the dataset discards the previous cache.
 3. Each query scans the heap once, then executes both indexed alternatives independently. A pinned design adds one reference run using the current data and predicates. Each index run removes matching IDs from its own copy of the scan result set. Both duplicates and omissions fail equivalence.
 4. `src/app.js` presents the comparison, plan, page maps, result table and maintenance estimate. It synchronises the locale, scenario, selected view and pin in the URL, without local storage or network requests.
-5. `src/sql.js` emits a self-contained SQL Server batch. Its public entry point checks every parameter again before interpolation.
+5. `src/plans.js` matches built-in captures, parses local plans and compares two operator trees. Each side maintains its own statement selection and an independent built-in fallback.
+6. `src/companion.js` operates existing controls for the timed tour, keyboard help and notes.
+7. `src/sql.js` emits a self-contained SQL Server batch. Its public entry point checks every parameter again before interpolation.
 
-`scripts/build.cjs` combines these sources with `src/layout.html` and `src/styles.css` to produce a standalone `index.html`. The same builder writes `sql/verify.sql` from the default query. The generated files contain no machine-specific paths or timestamps.
+`scripts/build.cjs` combines these sources with `src/layout.html` and the stylesheets `src/styles.css` and `src/companion.css` to produce a standalone `index.html`. The same builder writes `sql/verify.sql` from the default query. The generated files contain no machine-specific paths or timestamps.
 
 ## Data and access paths
 
@@ -38,3 +40,18 @@ The browser suite launches Chromium against the local standalone file. It checks
 Lab identification relies on the recognised INSERT target and heap name. It cannot verify that the imported run used the current filters. QueryTimeStats supplies statement timing when present. Direct RunTimeCountersPerThread children of each operator's runtime block supply rows, executions, logical reads and CPU summed across threads, plus the maximum thread elapsed time. A missing counter on any participating thread gives a dash. Operator times may overlap. Statement time stays separate. Logical reads can count repeated visits to a page.
 
 All files in `tests/fixtures` are synthetic parser inputs. Their values are invented for testing. The browser tests check multiple statements, parallel counters, absent values, recorded zeroes, UTF-16, unsafe inputs, local clearing and bilingual mobile layouts. They provide no SQL Server performance evidence.
+
+
+## Linking a recording to the simulator
+
+The predicate for a match is the 32,768-row retail dataset with branch 2, key order `bt` and one of the three recorded minimum amounts. Coverage chooses the corresponding index plan. Scans and the optimiser’s choice remain available for inspection. When settings diverge, the two-unit table disappears and threshold changes affect the recording alone until the user loads a preset. Changing a setting never modifies `src/measurements.json`.
+
+The URL accepts `section=recorded` or `section=compare` and the known lab IDs for `plan`, `planA` and `planB`. A separate `capture` minimum is kept for unmatched simulations. Local import cursors and metrics never enter the serialiser. Each import has a version counter so a late read cannot replace a newer selection or repopulate a cleared slot. When the inspector shows a built-in recording, the previous local import remains available through **Restore import** until cleared or replaced.
+
+The simulator also checks its result count against the recorded count and requires its own ID checks to pass before linking. Each navigation label names the path being reported. Source read differences use the two captured IO totals. An imported plan only supplies operator counters, so the comparison suppresses this difference and warns when the two root row counts disagree. Matching counts alone cannot establish equivalent results.
+
+When `view=results`, the optional `page` parameter selects a one-based page of six orders. An unavailable page falls back to page one. The `zoom=1` flag is honoured when the selected total falls within the crossover window and the current curve has a crossover.
+
+## Comparing estimates
+
+The comparison counts known operator names on each side. Ordinal positions identify parents within a tree and have no cross-plan meaning. For serial operators the estimate is rows per execution. An observed mean needs complete actual rows and a positive integer execution count. The larger value divided by the smaller gives the discrepancy factor. Equal zeroes match, while a single zero receives a warning without division. Two or more thread counters suppress the factor because worker executions may be parts of the same logical invocation. The browser regression exercises both private slots, local clearing, links, mobile layouts and a complete tour.

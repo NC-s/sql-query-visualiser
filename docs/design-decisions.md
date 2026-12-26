@@ -10,6 +10,12 @@ A sorted array with binary lower-bound search makes candidate selection easy to 
 
 The SQL Server comparison uses the same seeded data and intentionally different access choices. The two forced alternatives isolate possible designs. The unhinted before and after statements show whether the optimiser would select one. Table variables hold each result so the script can compare both directions using EXCEPT and verify row counts. For actual IO inspect the source heap's statistics separately from result capture.
 
+## Interpret evidence in its own units
+
+For the matching Mong Kok case at HK$910 the non-covering index touches 253 distinct simulated pages. SQL Server records 717 source logical reads, including 712 RID lookups. The model counts each page once, whereas SQL Server can revisit the same page many times. Separate columns preserve that distinction. Only the built-in cases have reconciled source IO totals, since a private execution tree can contain multiple sources and writes.
+
+The plan comparison highlights changes in operator counts and per-execution row estimates. It leaves the two trees in their original order. This avoids treating unrelated nodes as equivalents simply because they appeared at the same position. Timing and read counters cannot establish a general speedup from a single capture.
+
 ## Keep write work visible
 
 The write panel counts logical leaf-entry edits and the field bytes represented by those edits. It compares a heap with no secondary indexes against a covering and a key-only design, optionally supplemented by one branch index and one total index. These additional copies are counted even when redundant. They are not candidates in the read model.

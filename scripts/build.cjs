@@ -9,8 +9,8 @@ const state=scenarios.make('seek');
 const result=engine.dataset(state.size,state.skew).compare(state);
 const data=JSON.stringify(JSON.parse(load('measurements.json'))).replaceAll('<','\\u003c');
 const code='const labMeasurements='+data+';\n'+['scenarios','engine','sql','curve','plans','app'].map(s=>load(s+'.js')).join('\n');
-const output=load('layout.html').replace('/* STYLES */',()=>load('styles.css'))
-  .replace('/* SCRIPTS */',()=>code);
+const output=load('layout.html').replace('/* STYLES */',()=>load('styles.css')+'\n'+load('companion.css'))
+  .replace('/* SCRIPTS */',()=>code+'\n'+load('companion.js'));
 for(const [file,data] of [['index.html',output],['sql/verify.sql',sql.build(state,result.rows.length).batch]]){
   const target=path.join(root,file);
   if(process.argv.includes('--check')){

@@ -377,7 +377,7 @@ dialog .action{padding:6px 8px}
 #capture li+li{margin-top:7px}
 #planStatus,#planKind{margin-top:12px;font-size:13px;color:var(--lime)}
 #planStatus{color:var(--muted)}
-.planTop{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,1fr);align-items:center;gap:16px;margin-top:12px;padding:14px;background:#101318;border-radius:10px}
+.planTop{display:grid;grid-template-columns:minmax(250px,2fr) repeat(4,1fr);align-items:center;gap:16px;margin-top:12px;padding:14px;background:#101318;border-radius:10px}
 .planTop div{min-width:0;overflow-wrap:anywhere}
 .planTop span,.planTop label{color:var(--muted);font-size:12px}
 .planTop strong{display:block;font:18px var(--mono);margin-top:6px}
@@ -394,7 +394,7 @@ dialog .action{padding:6px 8px}
 #operatorTree .search strong{color:var(--lime)}
 #operatorTree .sweep strong{color:var(--purple)}
 @media(max-width:900px){
- .planTop{grid-template-columns:repeat(3,1fr);gap:10px}
+ .planTop{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
  .planTop .field{grid-column:1/-1}
  .planTop strong{font-size:14px}
  #operatorTree,#operatorTree tbody{display:block}
@@ -404,7 +404,8 @@ dialog .action{padding:6px 8px}
  #operatorTree td:first-child{grid-column:1/-1;width:100%;border-bottom:1px solid var(--line)}
  #operatorTree td[data-label]:before{content:attr(data-label);display:block;font:11px/1.5 Arial,sans-serif;color:var(--muted)}
 }
-@media(max-width:420px){#operatorTree tr{grid-template-columns:1fr 1fr}.planTop{padding:9px}}
+@media(max-width:520px){.planTop{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}}
+@media(max-width:420px){#operatorTree tr{grid-template-columns:1fr 1fr}}
 
 /* Portfolio navigation / shared sizing across the three offline labs. */
 header.lab-head {
@@ -502,6 +503,238 @@ main h1#labTitle {
 @media(max-width:820px){#recordCards{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){#recordings{padding:10px}#recordCards{gap:6px}#recordCards button{padding:9px;font-size:12px}#recordCards button strong{font-size:20px}#recordCards button small{font-size:10.5px}#prices button{padding:6px 7px;font-size:12px}}
 
+/* Persistent jumps across the three parts of the lab */
+html{scroll-padding-top:92px}
+header.lab-head{--nav-accent:var(--lime);background:#101416;border-bottom-color:#2a322e}
+.lab-head .locales button[aria-pressed=true]{color:var(--lime);background:#233224}
+.gateways{
+  position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:7px 0;gap:8px;margin:-6px 0 10px;background:var(--bg)
+}
+.gateways button{
+  display:flex;align-items:center;gap:13px;min-width:0;min-height:64px;padding:9px 17px;
+  text-align:left;background:#171c21;border:1px solid #333a41;border-radius:11px;
+  transition:background .2s,border-color .2s,transform .18s
+}
+.gateways button svg{height:21px;width:21px;color:var(--muted)}
+.gateways strong,.gateways small{display:block}
+.gateways strong{font-weight:600;line-height:1.4}
+.gateways small{color:#b1bcc4;margin-top:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.gateways button[aria-current]{border-color:#638453;background:linear-gradient(105deg,#243522,#1b251f)}
+.gateways button[aria-current] svg,.gateways button[aria-current] strong{color:var(--lime)}
+.gateways button:hover{border-color:#7faa65}
+#simulation:focus,#actualPlan:focus,#planComparison:focus,#curve:focus{outline:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .gateways button:hover,.metric:not(.base):hover,#recordCards button:hover{transform:translateY(-2px)}
+  .action:active,.metric:not(.base):active,.gateways button:active,#recordCards button:active{transform:translateY(1px)}
+  .action,.metric,#recordCards button{transition:background .18s,border-color .18s,color .18s,transform .18s}
+}
+@media(max-width:820px){
+  .gateways{gap:6px}
+  .gateways button{gap:8px;padding:8px 12px;font-size:13px}
+  .gateways button svg{width:17px;height:17px}
+}
+@media(max-width:680px){
+  .gateways{margin:0 0 6px;gap:4px;grid-template-columns:1fr 1.3fr 1fr}
+  .gateways button{justify-content:center;min-height:48px;padding:6px 4px;font-size:12px;text-align:center;border-radius:9px}
+  .gateways button svg,.gateways small{display:none}
+  .gateways button strong{text-wrap:balance;line-height:1.3}
+  .presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+  .presets button{padding:4px;line-height:1.3;height:100%;min-height:39px}
+  #guideStart{order:0}
+  #edit,#copy,#showSQL,#reset,#pin,#prices button,#comparePrices button,.slotHead button,.tabgroup button{min-height:41px}
+  .tabgroup{min-height:41px}
+  #minimum{height:30px}
+  #minimum::-webkit-slider-thumb{width:19px;height:19px}
+  html{scroll-padding-top:72px}
+}
+@media(max-width:360px){.gateways button{font-size:11.5px}}
+
+/* Recorded evidence, with the units kept in separate columns */
+.pairing{margin-top:12px}
+#pairStatus{font-size:13px;color:var(--lime)}
+#pairStatus.different{color:var(--amber)}
+#loadCapture,#compareCurrent,#tryCrossing,.slotHead button:first-of-type{color:var(--lime);border-color:#46573e;background:#1c2920}
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px 28px;border-block:1px solid var(--line);padding:16px 0;margin:14px 0}
+.evidence h3{font-weight:600;color:#e4ebf2}
+.evidence p{font-size:13px;color:#c2ccd6;line-height:1.6}
+#tryCrossing,#compareCurrent{margin-top:12px}
+#unitsTable{table-layout:fixed;margin-top:6px}
+#unitsTable :is(th,td){text-align:right;padding:5px 3px;vertical-align:bottom}
+#unitsTable :is(th,td):first-child{text-align:left;padding-left:0;font-family:inherit}
+#unitsTable th{font-family:inherit;text-wrap:balance}
+#unitsTable td:nth-child(2){color:var(--purple)}
+#unitsTable td:nth-child(3){color:var(--lime)}
+#unitsTable tbody tr:last-child td{border:0}
+#operatorTree .gap,.gap{display:block;color:#b6c3cf;font:11.5px/1.5 var(--mono);margin-top:5px}
+#operatorTree .gap.alert,.gap.alert{color:var(--amber);background:#30241a;border-radius:5px;padding:3px 6px;width:fit-content;max-width:100%}
+
+/* A/B plan comparison */
+#planComparison{margin-top:18px}
+#comparisonTitle{font-size:19px}
+#comparePrices{gap:5px;flex-wrap:wrap}
+#comparePrices button[aria-pressed=true]{background:#1c2b20;border-color:#6a9858;color:var(--lime)}
+#planComparison .between{margin:5px 0}
+.pairSummary{font-size:13px;color:var(--lime);margin:14px 0;background:#202e22;border-left:3px solid #87ad72;padding:11px 14px;border-radius:0 8px 8px 0}
+.pairSummary.different{background:#30241a;color:var(--amber);border-color:var(--amber)}
+#operatorDiff{display:block;color:#ccd8d4;margin-top:3px;font-size:12px}
+#pairImpact{font-variant-numeric:tabular-nums;font-weight:600}
+.outputOp{font-size:11px;color:var(--muted)}
+.sideBySide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compareSide{padding:14px;min-width:0;overflow-wrap:anywhere;border:1px solid #333b44;border-radius:12px;background:#101418}
+.slotHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slotLabel{font:600 14px var(--mono);display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:#2e2742;color:var(--purple);flex:none}
+#sideB .slotLabel{background:#223520;color:var(--lime)}
+.slotHead select{flex:1 1 132px;min-width:0;padding:9px 8px;appearance:auto}
+.slotHead .action{font-size:12px}
+.slotStatus{color:#c0cad5;margin:11px 0;font-size:12px}
+.slotInfo,.opCounters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slotInfo{margin:0 0 14px}
+.slotInfo span,.opCounters span,.opTitle small{font-size:12px;color:#aebac5}
+.slotInfo b,.opCounters b{display:block;font:14px/1.45 var(--mono);color:var(--ink);margin-top:2px}
+.slotInfo b{font-size:16px}
+.opList{padding:0;list-style:none;margin:0;display:grid;gap:8px;max-height:700px;overflow:auto;scrollbar-color:#475449 transparent}
+.opRow{position:relative;margin-left:calc(var(--level) * 10px);padding:10px 12px;border:1px solid var(--line);background:#181e24;border-radius:8px}
+.opRow+.opRow:before{content:'';height:17px;width:6px;border:solid #5e6b77;border-width:0 0 1px 1px;border-radius:0 0 0 4px;position:absolute;left:-9px;top:-3px}
+.opTitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px;margin-bottom:6px}
+.opTitle strong{font-size:13px;color:var(--purple);font-weight:600}
+#sideB .opTitle strong{color:var(--lime)}
+.method{margin-top:15px}
+.method h3{font-weight:600}
+@media(max-width:990px){
+ .compareSide{padding:10px}.opRow{padding:9px}.slotInfo b,.opCounters b{font-size:12px}
+ .opTitle small,.slotInfo span,.opCounters span{font-size:11px}
+ .sideBySide{gap:9px}
+}
+@media(max-width:740px){
+ .sideBySide{grid-template-columns:1fr}
+ .opList{max-height:480px}
+ .opRow{margin-left:calc(var(--level) * 6px)}
+ .opRow+.opRow:before{left:-6px;width:4px}
+ #comparePrices button{padding:7px}
+}
+@media(max-width:465px){
+ .opCounters,.slotInfo{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .opCounters b{display:inline;margin-left:4px}
+ .slotInfo b{margin:0;font-size:14px}
+ .opTitle{margin-bottom:4px}
+ #unitsTable th{font-size:11px}
+ .gap{font-size:11px}
+}
+#planComparison .compareTools{margin:8px 0 0;color:var(--lime);font-size:12px}
+#compareScope.different{color:var(--amber)}
+#clearImports{font-size:12px}
+#briefPair{display:none}
+.uniqueOp{color:var(--ink);background:#313a46;border-radius:4px;padding:2px 6px;line-height:1.4;font-size:11px}
+.opTitle small{margin-right:auto}
+@media(max-width:740px){
+  #briefPair{display:block;margin:0 0 12px}
+  #briefPair table{table-layout:fixed;overflow-wrap:anywhere}
+  #briefPair th,#briefPair td{padding:5px 2px;text-align:right;font-size:12px}
+  #briefPair th,#briefPair td:first-child{font-family:inherit}
+  #briefPair th:first-child,#briefPair td:first-child{text-align:left}
+  #briefA{color:var(--purple)} #briefB{color:var(--lime)}
+  #briefPair button{margin-top:4px;min-height:40px}
+  .pairSummary{padding:8px 10px;margin:9px 0}
+}
+.nc-touring .gateways{position:static}
+
+/* The tour follows the real controls. Keep its help and transport independent
+   of the layout and type rules of the individual experiments. */
+:root{--tour-accent:#c0f88e}
+.nc-bar,.nc-transport,.nc-dialog{font:500 13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#ecf2fa}
+.nc-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-6px 0 13px}
+.nc-bar::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#899cb43d,transparent);margin-left:8px}
+.nc-bar button,.nc-transport button,.nc-dialog button{display:inline-flex;justify-content:center;align-items:center;gap:7px;white-space:nowrap;min-height:34px;padding:6px 10px;background:transparent;color:#bfccdd;font:inherit;font-weight:550;font-size:12px;border:1px solid transparent;border-radius:8px;transition:color .14s,background .14s,transform .14s}
+.nc-bar button:first-child{background:color-mix(in srgb,var(--tour-accent) 10%,transparent);color:var(--tour-accent);border-color:color-mix(in srgb,var(--tour-accent) 33%,transparent)}
+.nc-bar button:hover,.nc-transport button:enabled:hover,.nc-dialog button:hover{background:#a6c8ff1c;color:white}
+.nc-bar button:active,.nc-transport button:enabled:active{transform:translateY(1px)}
+.nc-bar svg,.nc-dialog svg,.nc-transport svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.nc-dialog{padding:0;border:1px solid #394554;box-shadow:0 20px 90px #0009;background:#101722;border-radius:18px;max-width:calc(100vw - 24px);width:535px;max-height:85dvh;overscroll-behavior:contain}
+.nc-dialog::backdrop{background:#04070cc7;backdrop-filter:blur(6px)}
+.nc-dialog .nc-top{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid #aabbd921}
+.nc-top h2{font-size:16px;margin:0;font-weight:600;letter-spacing:-.02em}
+.nc-body{padding:20px 23px 23px}
+.nc-body h3{font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-.023em;margin:0 0 15px}
+.nc-body h4{margin:17px 0 4px;font:600 11.5px/1.55 var(--mono);letter-spacing:.055em;text-transform:uppercase;color:var(--tour-accent)}
+.nc-dialog .nc-body p{margin:0;color:#c5d0df;line-height:1.56;font-size:14px}
+.nc-body .nc-keyline{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #aabbd91e;padding:10px 0}
+.nc-keyline:first-child{padding-top:0}
+.nc-keyline kbd{font:600 12px var(--mono);border-radius:6px;background:#1e2939;border:1px solid #3c495c;min-width:35px;text-align:center;padding:4px 8px;color:#edf4ff;white-space:nowrap}
+.nc-body p.nc-footnote{margin-top:14px;font-size:12px;color:#afbed2}
+.nc-transport{position:fixed;inset:auto 12px calc(13px + env(safe-area-inset-bottom));margin-inline:auto;width:min(815px,calc(100% - 24px));z-index:100;display:flex;align-items:center;gap:16px;background:#121b28;border:1px solid #4b596c;box-shadow:0 16px 65px #0008;border-radius:15px;padding:16px 18px 15px;max-height:50dvh;overflow:auto}
+.nc-transport[hidden]{display:none}
+.nc-transport b{color:var(--tour-accent);font:600 11.5px/1.5 var(--mono);letter-spacing:.03em}
+.nc-transport p{font-size:14px;line-height:1.45;margin:4px 0 0;color:#eef3fb}
+.nc-caption{flex:1}
+.nc-player{display:flex;align-items:center;gap:3px;flex:none}
+.nc-player button{background:#1d293a;color:#ebf1ff;min-width:36px;min-height:36px;border-color:#344255}
+.nc-player button:disabled{opacity:.42}
+.nc-player #tourPause{background:var(--tour-accent);color:#101722;border:0;min-width:82px}
+.nc-player #tourPause:hover{color:#070b11;filter:brightness(1.08)}
+.nc-player #tourExit{background:transparent;border-color:transparent;margin-left:4px}
+.nc-progress{position:absolute;top:0;left:0;right:0;height:3px;display:flex;gap:4px}
+.nc-progress span{flex:1;background:#384253;overflow:hidden}
+.nc-progress span::before{content:'';height:100%;display:block;background:var(--tour-accent);transform-origin:left;transform:scaleX(var(--played,0))}
+.nc-highlight{outline:2px solid color-mix(in srgb,var(--tour-accent) 78%,transparent)!important;outline-offset:4px}
+body.nc-touring{padding-bottom:calc(var(--tour-clearance,180px) + 42px)!important}
+body.nc-touring :is(.transport,.opsdock,.gateways){position:static}
+@media(max-width:690px){
+ .nc-bar{gap:2px;margin:-3px 0 10px}
+ .nc-bar button{font-size:12px;min-height:36px;padding-inline:7px;gap:5px}
+ .nc-bar::after,.nc-bar #keyHelp span{display:none}
+ .nc-bar #keyHelp{margin-left:auto;min-width:36px}
+ .nc-transport{flex-direction:column;align-items:stretch;gap:10px;padding:11px 13px;inset-inline:8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom))}
+ .nc-player{gap:6px}
+ .nc-player button{min-height:38px;min-width:39px}
+ .nc-player #tourExit{margin-left:auto}
+ .nc-transport p{font-size:13px}
+ .nc-body{padding:16px}
+}
+@media(max-height:475px){
+ .nc-transport{padding:9px 11px;gap:8px;bottom:4px}
+ .nc-transport p{font-size:12px;margin-top:0}
+ .nc-player button{min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nc-bar button,.nc-transport button{transition:none!important;transform:none!important}
+}
+
+/* Keyboard access and offline setup on narrow screens. */
+.nc-dialog .nc-load{display:grid;gap:10px;font-size:14px}
+.nc-load textarea{font:13px/1.5 var(--mono);width:100%;min-width:0;max-width:100%;padding:12px;border-radius:8px;resize:vertical;box-sizing:border-box;border:1px solid #566276;background:#0d131e;color:#ecf2fa;overflow-wrap:anywhere}
+.nc-load textarea[aria-invalid=true]{border-color:#ffad9b}
+.nc-dialog .nc-load .nc-invalid{color:#ffad9b;font-size:13px}
+.nc-invalid:empty{display:none}
+.nc-load p.nc-footnote{margin:0}
+.nc-dialog .nc-load button{color:#101722;background:var(--tour-accent);justify-self:end;min-height:40px;font-size:13px;padding-inline:15px;margin-top:6px}
+.nc-dialog .nc-load button:hover{color:#101722;background:var(--tour-accent);filter:brightness(1.06)}
+.nc-bar :focus-visible,.nc-dialog :focus-visible,.nc-transport :focus-visible{outline:2px solid var(--tour-accent);outline-offset:2px}
+.nc-dialog .nc-top button{min-width:38px;min-height:38px}
+.nc-bar button .nc-short{display:none}
+.nc-bar button[aria-expanded=true]{border-color:var(--tour-accent)}
+@media(max-width:475px){
+ .nc-bar button:has(.nc-short) span:first-of-type{display:none}
+ .nc-bar button .nc-short{display:inline}
+ .nc-bar button{min-height:40px;padding-inline:5px}
+ .nc-bar button#keyHelp{min-width:34px}
+}
+@media(max-width:359px){
+ .nc-bar button{gap:3px;padding-inline:4px}
+ .nc-bar button:has(.nc-short) svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .nc-dialog[open]{animation:nc-open .15s ease-out}
+ .nc-transport:not([hidden]){animation:nc-open .18s ease-out}
+ @keyframes nc-open{from{opacity:.45;translate:0 4px}}
+}
+
+.nc-load textarea,.nc-load textarea::placeholder{word-break:break-all}
+.nc-load textarea::placeholder{color:#a2aec0}
+.nc-check{display:flex;align-items:center;gap:8px;color:var(--tour-accent);margin-bottom:8px;cursor:pointer}
+.nc-check input[type=checkbox]{appearance:auto;width:18px;height:18px;accent-color:var(--tour-accent);margin:0}
+.nc-check input::after,.nc-check input::before{display:none}
+
 </style>
 </head>
 <body>
@@ -549,6 +782,12 @@ main h1#labTitle {
       <button data-preset="lookup" class="action" data-zh="回表成本">Lookup cost</button>
     </div>
   </section>
+  <nav class="gateways" aria-label="Explore / 探索">
+    <button id="showSimulation" aria-controls="simulation"><svg aria-hidden="true"><use href="#seekIcon"/></svg><span><strong data-zh="模擬">Simulation</strong><small id="simulationSummary"></small></span></button>
+    <button id="showRecorded" aria-controls="actualPlan"><svg aria-hidden="true"><use href="#table"/></svg><span><strong data-zh="SQL Server 實測">SQL Server Results</strong><small id="recordedSummary"></small></span></button>
+    <button id="showCompare" aria-controls="planComparison"><svg aria-hidden="true"><use href="#layers"/></svg><span><strong data-zh="對照">Compare</strong><small data-zh="兩個執行計劃" >Two execution plans</small></span></button>
+  </nav>
+  <div id="simulation" tabindex="-1">
   <section class="panel coaching" hidden id="guide">
     <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
     <div class="flex">
@@ -730,12 +969,14 @@ main h1#labTitle {
      </section>
     </div>
   </div>
-  <section class="panel study" id="actualPlan" aria-labelledby="actualTitle">
+  </div>
+  <section tabindex="-1" class="panel study" id="actualPlan" aria-labelledby="actualTitle">
     <div class="between wrap">
-      <div><div class="eyebrow">SQL Server · ShowPlan XML</div>
+      <div><div class="eyebrow" data-zh="SQL Server 實測 · ShowPlan XML">SQL Server Results · ShowPlan XML</div>
         <h2 id="actualTitle" data-zh="實際執行計劃">Actual Execution Plan</h2>
       </div>
       <div class="flex wrap">
+        <button class="action" hidden id="restoreImport" data-zh="返回匯入計劃">Restore import</button>
         <button class="action" hidden id="clearPlan" data-zh="清除計劃">Clear plan</button>
         <button class="action" id="openPlan" data-zh="匯入 .sqlplan 或 XML">Import .sqlplan or XML</button>
         <input hidden type="file" id="planFile" accept=".sqlplan,.xml" aria-labelledby="openPlan">
@@ -744,14 +985,32 @@ main h1#labTitle {
     <section id="recordings" aria-labelledby="recordingsTitle">
       <div class="between wrap">
         <div><h3 id="recordingsTitle" data-zh="SQL Server 2022 實測 · 來源資料表邏輯讀取" >SQL Server 2022 · Source table logical reads</h3>
-        <p class="help" data-zh="開發人員版 · 32,768 筆合成訂單 · 旺角 · 選擇門檻及方案，檢視記錄。">Developer edition · 32,768 synthetic orders · Mong Kok · Select a threshold and a plan to inspect.</p></div>
+        <p class="help" data-zh="開發人員版 · 32,768 筆一般零售合成訂單 · 旺角 · 索引先按分店再按金額排序">Developer edition · 32,768 synthetic retail orders · Mong Kok · Index ordered by branch, then total</p></div>
         <div class="flex" id="prices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+      </div>
+      <div class="pairing between wrap">
+        <span role="status" id="pairStatus"></span>
+        <button class="action" id="loadCapture" data-zh="套用此實測設定">Load recorded preset</button>
       </div>
       <div id="recordCards"></div>
       <p id="sampleHint" aria-live="polite"></p>
-      <p class="help" data-zh="讀取數只計來源資料表，時間包括寫入結果。每組只記錄一次，環境及執行計劃會影響結果。圖表的模擬頁數與這些實測值分開計算。">Source reads exclude writing the result. Times include that write. Each capture is a single observation. These measurements are independent of the simulation above.</p>
+      <div class="evidence" id="evidence">
+        <div>
+          <h3 data-zh="同一查詢，兩種計法">One query, two ways to count</h3>
+          <table id="unitsTable">
+            <thead><tr><th data-zh="存取方式">Path</th><th data-zh="模擬 · 不同頁數">Simulated distinct pages</th><th data-zh="實測 · 邏輯讀取">Measured logical reads</th></tr></thead>
+            <tbody id="unitsBody"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3 data-zh="為何只有模擬出現交叉點？">Why does only the model cross over?</h3>
+          <p data-zh="門檻由 HK$900 提高至 HK$910，非覆蓋索引觸及的不同頁數由 257 降至 253，低於掃描的 256 頁。SQL Server 會重複計算同一頁的讀取。非覆蓋索引錄得 820 和 717 次邏輯讀取，兩次均高於掃描的 90 次。">From HK$900 to HK$910, the non-covering index drops from 257 to 253 distinct pages, crossing the scan’s 256. SQL Server counts repeated page visits. Its 820 and 717 logical reads both exceed the scan’s 90.</p>
+          <button class="action" id="tryCrossing" data-zh="模擬 HK$900 → 910">Explore HK$900 → 910</button>
+        </div>
+      </div>
+      <p class="help" data-zh="模型在每個方案中只計每頁一次。實測讀取只計來源資料表，時間則包括寫入結果。每組只記錄一次，不能由讀取量推算速度提升。">The model counts each page once per path. Measured reads exclude result writes. Timings include those writes. Each capture is one observation. Read counts alone cannot predict a speedup.</p>
     </section>
-    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含檔案或量度結果。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and measurements.</p>
+    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含匯入檔案或其數據。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and imported data.</p>
     <details id="capture">
       <summary data-zh="在 SQL Server 擷取實際計劃">Capture a plan in SQL Server</summary>
       <ol>
@@ -766,12 +1025,14 @@ main h1#labTitle {
         <div class="field"><label for="statement" data-zh="查詢陳述式">Statement</label>
           <div class="input-wrap"><select id="statement"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
         </div>
-        <div><span data-zh="估計列數">Est. rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="估計列數">Estimated rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="實際列數（根節點）">Actual rows (root)</span><strong id="planActual"></strong></div>
         <div><span data-zh="CPU 時間">CPU</span><strong id="planCPU"></strong></div>
         <div><span data-zh="經過時間">Elapsed</span><strong id="planElapsed"></strong></div>
       </div>
       <p id="planKind"></p>
       <p id="planNote" class="help"></p>
+      <button class="action" id="compareCurrent" data-zh="以此計劃作 A 比較">Compare this plan as A</button>
       <table id="operatorTree" aria-labelledby="actualTitle">
         <thead><tr>
           <th data-zh="運算子 · 由外至內">Operator · root first</th><th data-zh="估計列數／次">Est. rows / run</th>
@@ -781,6 +1042,35 @@ main h1#labTitle {
       </table>
       <p class="help" data-zh="「—」表示檔案缺少完整數據。實際列數、執行次數、邏輯讀取和 CPU 時間按所有執行緒加總。經過時間採用最長執行緒時間。父運算子可包含子運算子時間，請勿跨列加總。">A dash means incomplete or absent data. Actual rows, executions, logical reads and CPU sum across threads. Elapsed time shows the longest thread. Parent times can include child work, so avoid adding times across operators.</p>
       <p class="help" data-zh="邏輯讀取可多次計算同一頁。此處只顯示檔案所記錄的資料，調整上方模擬不會改變實測數據。">Logical reads can count a page repeatedly. Imported values stay fixed when you adjust the simulation above.</p>
+    </div>
+  </section>
+  <section tabindex="-1" class="panel study" id="planComparison" aria-labelledby="comparisonTitle">
+    <div class="eyebrow" data-zh="SQL Server · 運算子比較">SQL Server · Operator comparison</div>
+    <div class="between wrap">
+      <h2 id="comparisonTitle" data-zh="並列比較兩個執行計劃">Compare two execution plans</h2>
+      <div class="flex" id="comparePrices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+    </div>
+    <p class="help" data-zh="內建計劃沿用上方實測門檻。可分別匯入兩個 .sqlplan 或 XML，每個上限 8 MiB。檔案只在本分頁處理，不會隨連結分享。請自行確認查詢與篩選條件相同。">Built-in plans follow the recorded minimum. Import a .sqlplan or XML on either side, up to 8 MiB each. Imports stay in this tab and are omitted from links. Verify that the queries and filters match.</p>
+    <div class="between wrap compareTools">
+      <span id="compareScope"></span>
+      <button class="action" hidden id="clearImports" data-zh="清除所有匯入檔案">Clear all imports</button>
+    </div>
+    <div class="pairSummary" id="pairSummary" role="status"><strong id="pairImpact"></strong><span id="operatorDiff"></span></div>
+    <div id="briefPair">
+      <table aria-labelledby="comparisonTitle">
+        <thead><tr><th data-zh="指標">Metric</th><th id="briefA"></th><th id="briefB"></th></tr></thead>
+        <tbody id="briefValues"></tbody>
+      </table>
+      <div class="between">
+        <button class="action" id="jumpA" data-zh="查看計劃 A">Inspect A</button>
+        <button class="action" id="jumpB" data-zh="查看計劃 B">Inspect B</button>
+      </div>
+    </div>
+    <div class="sideBySide" id="compareSides"></div>
+    <div class="method">
+      <h3 data-zh="如何判讀估計差距">Reading the row estimates</h3>
+      <p class="help" data-zh="按運算子比較每次估計列數和每次平均實際列數（實際總列數除以執行次數）。琥珀色表示相差至少兩倍，或只有一方為零。「—」表示數據不完整或沒有執行。多執行緒計劃只顯示各執行緒的總數，不計算差距。">Each operator compares estimated rows per execution with actual rows divided by executions. Amber flags a twofold gap or more, or a zero on only one side. A dash means missing data or no executions. For multiple threads, we show totals and skip the gap.</p>
+      <p class="help" data-zh="各樹由根節點開始。編號只供該樹使用。運算子比較按名稱與次數，無法識別的運算子除外。請勿將各層讀取或時間相加。">Each tree starts at its root. Numbers are local to that tree. Operator differences use names and counts, excluding unknown names. Avoid summing reads or timings across levels.</p>
     </div>
   </section>
   <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>
@@ -1151,7 +1441,7 @@ const QuerySql = ((cfg) => {
 if(typeof module!=='undefined') module.exports=QuerySql;
 
 'use strict';
-function QueryCurve({$,text,num,t,changeState,example}){
+function QueryCurve({$,text,num,t,changeState,example,saveURL,startZoomed=false}){
   let points,scan,left,right,zoom=false;
   const input=$('curveMin');
   input.oninput=()=>changeState('min',Number(input.value));
@@ -1161,7 +1451,7 @@ function QueryCurve({$,text,num,t,changeState,example}){
   $('tipZoom').onclick=()=>{
     zoom=!zoom;
     if(zoom)changeState('min',left.min);
-    else plot();
+    else {plot();saveURL();}
   };
   // Use a native range control for hit testing, touch and keyboard behaviour.
   // Match the SVG coordinates to the control's thumb travel in CSS pixels.
@@ -1209,15 +1499,16 @@ function QueryCurve({$,text,num,t,changeState,example}){
   }
   new ResizeObserver(plot).observe($('plot'));
   let selected;
-  return (state,source,pages,branch)=>{
+  function render(state,source,pages,branch){
     const series=source.curve(state);
     if(series!==points){
       points=series;
       scan=pages;
-      zoom=false;
       // Ignore exact ties while looking for a change in which path reads less.
       right=points.find((p,i)=>p.cost<scan && points.slice(0,i).some(q=>q.cost>scan));
       left=right && points.slice(0,right.min/10).reverse().find(p=>p.cost>scan);
+      zoom=startZoomed && Boolean(right);
+      startZoomed=false;
     }
     const p=selected=points[state.min/10];
     if(zoom && (state.min<left.min-30 || state.min>right.min+30))zoom=false;
@@ -1246,7 +1537,9 @@ function QueryCurve({$,text,num,t,changeState,example}){
         t('The scan never visits more pages than the non-covering index.','全表掃描觸及的頁數一直低於或等於非覆蓋索引。'));
     }
     plot();
-  };
+  }
+  render.zoomed=()=>zoom;
+  return render;
 }
 
 'use strict';
@@ -1279,7 +1572,7 @@ const QueryPlans=(()=>{
       return Number.isFinite(n)?n:null;
     }
     return {id:number(el,'NodeId'),parent,depth,op:operator(el),est:number(el,'EstimateRows'),
-      actual:metric('ActualRows'),reads:metric('ActualLogicalReads'),cpu:metric('ActualCPUms'),
+      ...(threads.length>1?{threads:threads.length}:{}),actual:metric('ActualRows'),reads:metric('ActualLogicalReads'),cpu:metric('ActualCPUms'),
       elapsed:metric('ActualElapsedms',Math.max),executions:metric('ActualExecutions')};
   }
   function parse(buffer){
@@ -1324,7 +1617,17 @@ const QueryPlans=(()=>{
     if(!plans.length)throw Error('empty');
     return plans;
   }
-  function view({$,text,t}){
+  // EstimateRows is per execution. Many seeks/lookup operators run once per
+  // qualifying row. A parallel worker count is not a serial execution count.
+  function rowGap(n){
+    if(n.threads>1 || !Number.isSafeInteger(n.executions) || n.executions<=0 ||
+       !Number.isFinite(n.est) || !Number.isFinite(n.actual))return null;
+    const mean=n.actual/n.executions;
+    const smaller=Math.min(mean,n.est);
+    const ratio=mean===n.est?1:smaller===0?null:Math.max(mean,n.est)/smaller;
+    return {mean,ratio,direction:Math.sign(mean-n.est)};
+  }
+  function view({$,text,t,saveURL,applyCapture,navigate}){
     const messages={
       size:['Choose a plan up to 8 MiB.','請選擇不超過 8 MiB 的檔案。'],
       invalid:['Unable to read this file. Choose a SQL Server ShowPlan XML file without a DTD or stylesheet.','無法讀取此檔案。請選擇不含 DTD 或樣式表的 SQL Server ShowPlan XML。'],
@@ -1341,31 +1644,87 @@ const QueryPlans=(()=>{
     };
     const format=v=>v===null?'—':v>0 && (v<0.001 || v>=1e12)?v.toExponential(2):v.toLocaleString('en-US');
     const ms=v=>format(v)+(v===null?'':' ms');
-    let plans=[],selected=0,status='idle',version=0;
-    let capture=0, recorded=false;
-    function chooseRecording(index){
-      version++;
-      recorded=true;
-      plans=labMeasurements.cases[capture].plans;
-      selected=index;
-      status='ok';
-      render();
-    }
-    const prices=labMeasurements.cases.map((sample,i)=>{
-      const b=document.createElement('button');
-      b.className='action';
-      b.textContent='HK$'+sample.min;
-      b.onclick=()=>{
-        capture=i;
-        chooseRecording(recorded?selected:1);
-      };
-      $('prices').append(b);
-      return b;
-    });
     const labels=[['Table scan','全表掃描'],['Non-covering','非覆蓋索引'],['Covering','覆蓋索引'],['Optimiser choice','最佳化器自選']];
+    const cases=labMeasurements.cases;
+    const params=new URLSearchParams(location.search);
+    const labIndex=key=>cases[0].plans.findIndex(p=>p.lab===params.get(key));
+    let capture=Math.max(0,cases.findIndex(c=>String(c.min)===params.get('capture')));
+    let inspected=labIndex('plan');
+    let plans=[],selected=0,status='ok',version=0,recorded=true;
+    let matched=false,previousCover,report,inspectorBackup=null,changes=[];
+    function make(tag,className,content){
+      const node=document.createElement(tag);
+      if(className)node.className=className;
+      if(content!==undefined)node.textContent=content;
+      return node;
+    }
+    function option(p,i){
+      const name=p.lab?t('Lab ','測試 ')+t(...labs[p.lab]):t('Statement','陳述式');
+      return new Option('#'+(i+1)+' · '+name,String(i));
+    }
+    function write(search){
+      const sample=cases[capture];
+      if(!matched)search.set('capture',sample.min);
+      search.set('plan',sample.plans[inspected].lab);
+      for(const slot of sides)search.set('plan'+slot.id,sample.plans[slot.builtIn].lab);
+    }
+    function sync(state,currentReport){
+      report=currentReport;
+      const found=cases.findIndex(c=>c.min===state.min);
+      // A matching price alone says nothing about distribution, filters or key order.
+      changes=[];
+      if(state.size!==cases[0].size)changes.push(t('order count','訂單數量'));
+      if(state.skew!=='retail')changes.push(t('distribution','分店分布'));
+      if(state.branch!==2)changes.push(t('branch','分店'));
+      if(state.key!=='bt')changes.push(t('index key','索引鍵'));
+      if(found<0)changes.push(t('minimum','最低金額'));
+      if(!changes.length && (!report.same || cases[found].rows!==report.rows.length))
+        changes.push(t('result set','結果集'));
+      matched=!changes.length;
+      if(matched)capture=found;
+      if(inspected<0 || (matched && (inspected===1 || inspected===2 ||
+          (previousCover!==undefined && state.cover!==previousCover))))inspected=state.cover?2:1;
+      previousCover=state.cover;
+      if(recorded){
+        plans=cases[capture].plans;
+        selected=inspected;
+      }
+      text('simulationSummary',t(...labels[state.cover?2:1])+' · '+format(report.active.cost)+t(' distinct pages',' 個不同頁面'));
+      render();
+      sides.forEach(drawSide);
+      describePair();
+    }
+    function chooseRecording(index,load=false){
+      version++;
+      if(!recorded && status==='ok')inspectorBackup={plans,selected};
+      recorded=true;
+      inspected=index;
+      status='ok';
+      applyCapture(cases[capture].min,index,matched || load);
+    }
+    function pricesFor(id){
+      return cases.map((sample,i)=>{
+        const b=make('button','action','HK$'+sample.min);
+        b.onclick=()=>{
+          capture=i;
+          // Changing the comparison threshold must leave private plans intact.
+          if(id==='comparePrices')applyCapture(sample.min,inspected,matched);
+          else chooseRecording(inspected);
+        };
+        $(id).append(b);
+        return b;
+      });
+    }
+    const prices=pricesFor('prices'),comparePrices=pricesFor('comparePrices');
+    $('loadCapture').onclick=()=>chooseRecording(inspected,true);
+    $('tryCrossing').onclick=()=>{
+      capture=cases.findIndex(c=>c.min===900);
+      chooseRecording(1,true);
+      navigate('simulation','curve');
+    };
     const cards=labels.map((_,i)=>{
-      const button=document.createElement('button');
-      for(const tag of ['span','strong','small'])button.append(document.createElement(tag));
+      const button=make('button');
+      for(const tag of ['span','strong','small'])button.append(make(tag));
       button.setAttribute('aria-controls','planResults');
       button.onclick=()=>{
         chooseRecording(i);
@@ -1376,8 +1735,13 @@ const QueryPlans=(()=>{
       return button;
     });
     function showCapture(){
-      const sample=labMeasurements.cases[capture];
-      prices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===capture)));
+      const sample=cases[capture];
+      const local=!recorded && status==='ok';
+      const active=recorded?selected:inspected;
+      text('recordedSummary',local?t('Local import','本機匯入'):
+        matched?t(...labels[active])+' · '+format(sample.reads[active])+t(' logical reads',' 次邏輯讀取'):
+        t('Separate example','獨立範例'));
+      for(const buttons of [prices,comparePrices])buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===capture)));
       cards.forEach((button,i)=>{
         const plan=sample.plans[i];
         button.setAttribute('aria-pressed',String(recorded&&i===selected));
@@ -1387,15 +1751,37 @@ const QueryPlans=(()=>{
       });
       const common=t('All four plans returned '+format(sample.rows)+' matching rows. ','四個方案均傳回相同的 '+format(sample.rows)+' 筆訂單。');
       text('sampleHint',common+(capture===0?
-        t('The narrow index required 14 reads for the seek and 4,027 for RID lookups. The covering index avoided the lookups.',
+        t('The non-covering index needed 14 reads for the seek and 4,027 for RID lookups. Covering removed the lookups.',
           '非覆蓋索引的搜尋需要 14 次讀取，另有 4,027 次 RID 回表讀取。覆蓋索引省去回表。'):
-        t('The model crosses at HK$900–910. In this capture both thresholds still favour the scan over the non-covering index. The optimiser chose the covering index for both.',
-          '模型在 HK$900 至 HK$910 之間出現交叉。實測兩個門檻皆是全表掃描比非覆蓋索引讀取少，最佳化器兩次均選擇覆蓋索引。')));
+        t('The optimiser chose a covering index at both HK$900 and HK$910. Each used six source reads.',
+          '最佳化器在 HK$900 及 HK$910 均選擇覆蓋索引，來源資料表的邏輯讀取均為六次。')));
+      $('loadCapture').hidden=matched;
+      $('pairStatus').classList.toggle('different',!matched);
+      text('pairStatus',matched?
+        t('Linked to simulation · Same dataset, filters and key order.','已連結模擬 · 資料集、篩選及索引鍵順序相同。'):
+        t('Separate example · Different '+changes.join(', ')+'. Load this preset to replace the simulated query.',
+          '獨立範例 · '+changes.join('、')+'不同。套用此設定會取代模擬查詢。'));
+      $('evidence').firstElementChild.hidden=!matched;
+      $('unitsBody').replaceChildren();
+      if(matched){
+        [sample.size/QueryEngine.capacity,report.narrow.cost,report.covered.cost].forEach((cost,i)=>{
+          const row=$('unitsBody').insertRow();
+          for(const value of [t(...labels[i]),format(cost),format(sample.reads[i])])row.insertCell().textContent=value;
+        });
+      }
+    }
+    async function readLocal(file){
+      if(file.size>maxBytes)throw Error('size');
+      return parse(await file.arrayBuffer());
+    }
+    function problem(e){
+      return Object.hasOwn(messages,e.message)?e.message:'invalid';
     }
     const picker=$('planFile');
     $('openPlan').onclick=()=>picker.click();
     function reset(next){
       recorded=false;
+      inspectorBackup=null;
       plans=[];
       selected=0;
       status=next;
@@ -1403,6 +1789,16 @@ const QueryPlans=(()=>{
       render();
     }
     $('clearPlan').onclick=()=>reset('idle');
+    $('restoreImport').onclick=()=>{
+      if(!inspectorBackup)return;
+      version++;
+      recorded=false;
+      ({plans,selected}=inspectorBackup);
+      inspectorBackup=null;
+      render();
+      $('planStatus').scrollIntoView({block:'start'});
+      $('statement').focus({preventScroll:true});
+    };
     picker.onchange=async()=>{
       const file=picker.files[0];
       picker.value='';
@@ -1410,22 +1806,37 @@ const QueryPlans=(()=>{
       reset('busy');
       const id=version;
       try{
-        if(file.size>maxBytes)throw Error('size');
-        const buffer=await file.arrayBuffer();
+        const next=await readLocal(file);
         if(id!==version)return;
-        plans=parse(buffer);
+        plans=next;
         selected=Math.max(0,plans.findIndex(p=>p.lab));
         status='ok';
       }catch(e){
         if(id!==version)return;
-        status=Object.hasOwn(messages,e.message)?e.message:'invalid';
+        status=problem(e);
       }
       render();
     };
-    $('statement').onchange=e=>{selected=Number(e.target.value);showCapture();detail();};
+    $('statement').onchange=e=>{
+      const index=Number(e.target.value);
+      if(recorded)return chooseRecording(index);
+      selected=index;
+      render();
+    };
+    function gapLabel(n){
+      const gap=rowGap(n);
+      if(!gap)return null;
+      const {mean,ratio,direction}=gap;
+      const multiple=Number.isFinite(ratio)?format(Number(ratio.toPrecision(3)))+'× ':null;
+      const label=direction===0?t('On estimate','符合估計'):!multiple?
+        (direction>0?t('Above estimate','高於估計'):t('Below estimate','低於估計')):
+        (direction>0?t('Actual = '+multiple+'estimate','實際為估計的 '+multiple):t('Estimate = '+multiple+'actual','估計為實際的 '+multiple));
+      return make('small',ratio===null || ratio>=2?'gap alert':'gap',format(mean)+t(' actual/run · ',' 實際／次 · ')+label);
+    }
     function detail(){
       const p=plans[selected];
       text('planEst',format(p.rows));
+      text('planActual',format(p.nodes[0].actual));
       text('planCPU',ms(p.cpu));
       text('planElapsed',ms(p.elapsed));
       text('planKind',p.runtime?t('Runtime counters present','包含執行階段計數器'):
@@ -1446,6 +1857,8 @@ const QueryPlans=(()=>{
         label.textContent=name;
         ref.textContent='#'+(i+1)+(n.parent===null?t(' · Root',' · 根節點'):t(' · Parent #',' · 上層 #')+(n.parent+1));
         title.append(label,ref);
+        const hint=gapLabel(n);
+        if(hint)title.append(hint);
         [n.est,n.executions,n.actual,n.reads,n.cpu,n.elapsed].forEach((v,k)=>{
           const cell=row.insertCell();
           cell.dataset.label=titles[k+1];
@@ -1453,29 +1866,259 @@ const QueryPlans=(()=>{
         });
       });
     }
+    // Moving a slider must not rebuild a private tree with up to 2,000 nodes.
+    let displayed,displayLanguage;
     function render(){
       showCapture();
+      updateClear();
+      const lang=document.documentElement.lang;
       const loaded=status==='ok';
+      const caption=recorded?
+        (matched?t('Recorded','實測記錄'):t('Separate example','獨立範例'))+
+        ' · SQL Server '+labMeasurements.version+' · HK$'+cases[capture].min+t('+',' 起'):
+        loaded?plans.length+t(plans.length===1?' statement imported':' statements imported',' 個陳述式已匯入'):
+        t(...messages[status]);
+      if($('planStatus').textContent!==caption)text('planStatus',caption);
+      if(status==='ok' && plans[selected]===displayed && displayLanguage===lang)return;
+      displayed=plans[selected];
+      displayLanguage=lang;
       $('planResults').hidden=!loaded;
       $('clearPlan').hidden=status==='idle';
+      $('restoreImport').hidden=!inspectorBackup;
       $('statement').replaceChildren();
       $('planNodes').replaceChildren();
-      text('planStatus',recorded?t('Recorded · SQL Server '+labMeasurements.version+' · HK$'+labMeasurements.cases[capture].min+'+','實測記錄 · SQL Server '+labMeasurements.version+' · HK$'+labMeasurements.cases[capture].min+' 起'):loaded?plans.length+t(plans.length===1?' statement imported':' statements imported',' 個陳述式已匯入'):t(...messages[status]));
       if(!loaded){
-        for(const id of ['planCPU','planEst','planElapsed','planNote','planKind'])text(id,'');
+        for(const id of ['planCPU','planEst','planActual','planElapsed','planNote','planKind'])text(id,'');
         return;
       }
-      plans.forEach((p,i)=>{
-        const name=p.lab?t('Lab ','測試 ')+t(...labs[p.lab]):t('Statement','陳述式');
-        $('statement').add(new Option('#'+(i+1)+' · '+name,String(i)));
-      });
+      $('statement').replaceChildren(...plans.map(option));
       $('statement').value=String(selected);
       detail();
     }
-    return render;
+    // Each side owns a private file, a statement cursor and a fallback built-in
+    // selection. Only that last selection is ever serialised to a link.
+    function createSide(id,fallback){
+      const initial=labIndex('plan'+id);
+      const slot={id,builtIn:initial<0?fallback:initial,local:null,cursor:0,version:0,message:null};
+      const root=make('section','compareSide');
+      root.id='side'+id;
+      const head=make('div','slotHead'),label=make('label','slotLabel',id);
+      const choose=make('select'),load=make('button','action'),input=make('input');
+      const clear=make('button','action'),status=make('p','slotStatus'),info=make('div','slotInfo');
+      const list=make('ol','opList');
+      status.setAttribute('role','status');
+      choose.id='planChoice'+id;
+      label.htmlFor=choose.id;
+      input.id='planFile'+id;
+      input.type='file';input.accept='.sqlplan,.xml';input.hidden=true;
+      load.id='openPlan'+id;
+      input.setAttribute('aria-labelledby',load.id);
+      clear.id='clearPlan'+id;
+      head.append(label,choose,load,clear,input);
+      root.append(head,status,info,list);
+      $('compareSides').append(root);
+      Object.assign(slot,{choose,load,clear,status,info,list});
+      load.onclick=()=>input.click();
+      clear.onclick=()=>{
+        slot.version++;
+        slot.local=null;
+        slot.message=null;
+        drawSide(slot);
+        describePair();
+        choose.focus();
+      };
+      choose.onchange=()=>{
+        if(slot.local)slot.cursor=Number(choose.value);
+        else slot.builtIn=Number(choose.value);
+        drawSide(slot);
+        describePair();
+        saveURL();
+      };
+      $('jump'+id).onclick=()=>{
+        root.scrollIntoView({block:'start'});
+        choose.focus({preventScroll:true});
+      };
+      input.onchange=async()=>{
+        const file=input.files[0];
+        input.value='';
+        if(!file)return;
+        const current=++slot.version;
+        slot.message='busy';
+        updateClear();
+        drawSide(slot);
+        try{
+          const next=await readLocal(file);
+          if(current!==slot.version)return;
+          slot.local=next;
+          slot.cursor=Math.max(0,next.findIndex(p=>p.lab));
+          slot.message=null;
+        }catch(e){
+          if(current!==slot.version)return;
+          slot.message=problem(e);
+        }
+        drawSide(slot);
+        describePair();
+      };
+      return slot;
+    }
+    const sides=[createSide('A',1),createSide('B',2)];
+    function updateClear(){
+      $('clearImports').hidden=!inspectorBackup && (recorded||status==='idle') &&
+        !sides.some(slot=>slot.local||slot.message);
+    }
+    $('clearImports').onclick=()=>{
+      for(const slot of sides){
+        slot.version++;
+        slot.local=null;
+        slot.message=null;
+        drawSide(slot);
+      }
+      inspectorBackup=null;
+      $('restoreImport').hidden=true;
+      if(!recorded)reset('idle');
+      describePair();
+      sides[0].choose.focus();
+    };
+    $('compareCurrent').onclick=()=>{
+      const slot=sides[0];
+      slot.version++;
+      slot.message=null;
+      if(recorded){
+        slot.local=null;
+        slot.builtIn=selected;
+      }else{
+        slot.local=plans;
+        slot.cursor=selected;
+      }
+      drawSide(slot);
+      describePair();
+      navigate('compare');
+    };
+    function current(slot){
+      return slot.local?slot.local[slot.cursor]:cases[capture].plans[slot.builtIn];
+    }
+    function drawSide(slot){
+      const {id,choose,load,clear,info,status,list,local,builtIn}=slot;
+      const sample=cases[capture],p=current(slot);
+      const lang=document.documentElement.lang;
+      if(slot.last===p && slot.lang===lang && slot.lastMessage===slot.message)return;
+      slot.last=p;slot.lang=lang;slot.lastMessage=slot.message;
+      choose.replaceChildren(...(local?local.map(option):labels.map((label,i)=>new Option(t(...label),String(i)))));
+      choose.value=String(local?slot.cursor:builtIn);
+      choose.setAttribute('aria-label',t('Plan ','計劃 ')+id);
+      load.textContent=t('Import ','匯入 ')+id;
+      clear.hidden=!local && !slot.message;
+      clear.textContent=t('Clear ','清除 ')+id;
+      const source=local?t('Local file · Check query in SSMS','本機檔案 · 請在 SSMS 核對查詢'):
+        'HK$'+sample.min+'+ · '+format(sample.reads[builtIn])+t(' source logical reads',' 次來源邏輯讀取');
+      status.textContent=(slot.message?t(...messages[slot.message])+' · ':'')+source;
+      info.replaceChildren();
+      const metrics=[
+        [t('Estimated rows','估計列數'),format(p.rows)],
+        [t('Actual rows (root)','實際列數（根）'),format(p.nodes[0].actual)],
+        ['CPU',ms(p.cpu)],
+        [t('Elapsed','經過時間'),ms(p.elapsed)]
+      ];
+      for(const [label,value] of metrics){
+        const block=make('div');
+        block.append(make('span',null,label),make('b',null,value));
+        info.append(block);
+      }
+      const fragment=document.createDocumentFragment();
+      p.nodes.forEach((n,i)=>{
+        const row=make('li','opRow');
+        row.style.setProperty('--level',Math.min(5,n.depth));
+        const heading=make('div','opTitle');
+        const ref='#'+(i+1)+(n.parent===null?t(' · Root',' · 根節點'):t(' · Parent #',' · 上層 #')+(n.parent+1));
+        heading.append(make('strong',null,n.op||t('Other operator','其他運算子')),make('small',null,ref));
+        if(!local && n.op==='Table Insert')
+          heading.append(make('span','outputOp',t('Result write · excluded from source reads','結果寫入 · 不計入來源讀取')));
+        const counters=make('div','opCounters');
+        for(const [key,value] of [[t('Est./run','估計／次'),n.est],[t('Executions','執行次數'),n.executions],
+          [t('Actual rows','實際列數'),n.actual],[t('Logical reads','邏輯讀取'),n.reads]]){
+          const metric=make('span',null,key);
+          metric.append(make('b',null,format(value)));
+          counters.append(metric);
+        }
+        const gap=gapLabel(n)||make('small','gap',n.threads>1?t('Multiple threads · gap unavailable','多執行緒 · 無法比較'):
+          t('Actual/run · —','實際／次 · —'));
+        row.append(heading,counters,gap);
+        fragment.append(row);
+      });
+      list.replaceChildren(fragment);
+      list.scrollTop=0;
+    }
+    let previousPair=[];
+    function describePair(){
+      updateClear();
+      const imports=sides.filter(slot=>slot.local);
+      // Never imply that imported plans share the lab query or its input rows.
+      $('comparePrices').hidden=imports.length===2;
+      $('compareScope').classList.toggle('different',Boolean(imports.length)||!matched);
+      const scope=matched?t('Built-in plans linked to the simulation.','內建計劃已連結模擬。'):
+        t('Separate example · Different '+changes.join(', ')+'.','獨立範例 · '+changes.join('、')+'不同。');
+      text('compareScope',imports.length===2?t('Two local plans · Filters and input data are unverified.','兩個本機計劃 · 未驗證篩選條件及資料。'):
+        imports.length===1?t('Local plan '+imports[0].id+' stays fixed. ','本機計劃 '+imports[0].id+' 保持不變。')+scope:scope);
+      const key=[...sides.map(current),...sides.map(slot=>slot.list.firstChild),document.documentElement.lang];
+      if(key.every((v,i)=>v===previousPair[i]))return;
+      previousPair=key;
+      for(const slot of sides){
+        text('brief'+slot.id,slot.id+' · '+(slot.local?t('Import','匯入'):t(...labels[slot.builtIn])));
+      }
+      $('briefValues').replaceChildren();
+      for(const [label,value] of [
+        [t('Source reads','來源讀取'),s=>s.local?null:cases[capture].reads[s.builtIn]],
+        [t('Estimated rows','估計列數'),s=>current(s).rows],
+        [t('Actual rows (root)','實際列數（根）'),s=>current(s).nodes[0].actual],
+        [t('Operators','運算子'),s=>current(s).nodes.length]
+      ]){
+        const row=$('briefValues').insertRow();
+        row.insertCell().textContent=label;
+        for(const slot of sides)row.insertCell().textContent=format(value(slot));
+      }
+      const counts=sides.map(slot=>{
+        const tally=new Map();
+        for(const {op} of current(slot).nodes)if(op)tally.set(op,(tally.get(op)||0)+1);
+        return tally;
+      });
+      const diff=[];
+      for(const op of new Set([...counts[0].keys(),...counts[1].keys()])){
+        const a=counts[0].get(op)||0,b=counts[1].get(op)||0;
+        if(a!==b)diff.push(op+' '+a+' → '+b);
+      }
+      sides.forEach((slot,index)=>{
+        current(slot).nodes.forEach(({op},i)=>{
+          const unique=op && !counts[1-index].has(op);
+          const title=slot.list.children[i].firstElementChild;
+          title.querySelector('.uniqueOp')?.remove();
+          if(unique)title.append(make('span','uniqueOp',t('Only in ','只在 ')+slot.id));
+        });
+      });
+      const [a,b]=sides.map(s=>current(s).nodes[0].actual);
+      const mismatch=a!==null && b!==null && a!==b;
+      $('pairSummary').classList.toggle('different',mismatch);
+      if(imports.length){
+        text('pairImpact',mismatch?
+          t('Different root row counts · '+format(a)+' → '+format(b)+'. Check the queries before comparing costs.',
+            '根節點列數不同 · '+format(a)+' → '+format(b)+'。請先核對查詢，再比較成本。'):
+          t('Source totals are available only for the built-in recordings.','只有內建實測記錄附有來源讀取總數。'));
+      }else{
+        const [first,last]=sides.map(slot=>cases[capture].reads[slot.builtIn]);
+        const delta=last-first;
+        const difference=delta===0?t('No change','不變'):delta<0?
+          t(format(-delta)+' fewer reads','減少 '+format(-delta)+' 次讀取'):
+          t(format(delta)+' more reads','增加 '+format(delta)+' 次讀取');
+        text('pairImpact',t('Source logical reads · ','來源邏輯讀取 · ')+format(first)+' → '+format(last)+' · '+difference);
+      }
+      text('operatorDiff',diff.length?t('Operator counts (A → B) · ','運算子數目（A → B）· ')+diff.join(' · '):
+        t('A and B have the same counts for recognised operators. Check the tree and row estimates below.',
+          'A 和 B 已識別的運算子數量相同。請比較下方的樹狀結構及估計列數。'));
+    }
+    return {sync,write};
   }
-  return {parse,view};
+  return {parse,view,rowGap};
 })();
+if(typeof module!=='undefined')module.exports=QueryPlans;
 
 (() => {
 'use strict';
@@ -1490,11 +2133,46 @@ const cities = [
   ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
 ];
 
-const curve=QueryCurve({$,text,num,t,changeState,example(){
+const initialParams=new URLSearchParams(location.search);
+const curve=QueryCurve({$,text,num,t,changeState,saveURL,startZoomed:initialParams.get('zoom')==='1',example(){
   applyPreset('lookup');
   changeState('min',900);
 }});
-const planView=QueryPlans.view({$,text,t});
+const planView=QueryPlans.view({$,text,t,saveURL,applyCapture,navigate});
+const sections={simulation:'showSimulation',recorded:'showRecorded',compare:'showCompare'};
+const initialSection=initialParams.get('section');
+let section=Object.hasOwn(sections,initialSection)?initialSection:'simulation';
+function highlight(next){
+  section=next;
+  for(const [key,id] of Object.entries(sections)){
+    if(key===section)$(id).setAttribute('aria-current','location');
+    else $(id).removeAttribute('aria-current');
+  }
+}
+function navigate(next,target){
+  highlight(next);
+  saveURL();
+  const el=$(target||$(sections[next]).getAttribute('aria-controls'));
+  el.tabIndex=-1;
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'start'});
+}
+for(const [key,id] of Object.entries(sections)){
+  $(id).onclick=()=>navigate(key);
+  const region=$($(id).getAttribute('aria-controls'));
+  for(const event of ['input','click'])region.addEventListener(event,()=>{
+    if(section!==key){highlight(key);saveURL();}
+  },true);
+}
+function applyCapture(min,index,linked){
+  if(!linked)return render(false);
+  const cover=index===1?false:index===2?true:state.cover;
+  const next={...state,branch:2,key:'bt',size:32768,skew:'retail',cover,min};
+  const changed=Object.keys(next).some(k=>next[k]!==state[k]);
+  if(changed && guide>=0){guide=-1;pin=null;}
+  state=next;
+  render(changed);
+}
 const cfg=QueryScenarios;
 const start=cfg.parse(location.search);
 let state=start.state,guide=start.guide,pin=null;
@@ -1503,12 +2181,18 @@ const compact=matchMedia('(max-width:860px)');
 function scenarioSearch(){
   const search=new URLSearchParams(cfg.toSearch(state,zh?'zh-Hant':'en',guide));
   if(!$('writes').hidden) search.set('view','writes');
-  else if(!$('results').hidden) search.set('view','results');
+  else if(!$('results').hidden){
+    search.set('view','results');
+    if(offset>0)search.set('page',String(offset/limit+1));
+  }
   else if(cfg.nameFor(state)==='writes' || guide===cfg.steps.length-1) search.set('view','pipeline');
   if(pin && guide<0) search.set('pin',pin.key+(pin.cover?'+':'-'));
+  if(section!=='simulation')search.set('section',section);
+  if(curve.zoomed())search.set('zoom','1');
+  planView.write(search);
   return '?'+search.toString();
 }
-const bookmark=new URLSearchParams(location.search).get('pin');
+const bookmark=initialParams.get('pin');
 if(guide<0 && /^(?:bt|tb|b|t)[+-]$/.test(bookmark||'')){
   pin={key:bookmark.slice(0,-1),cover:bookmark.endsWith('+')};
 }
@@ -1537,8 +2221,8 @@ $('share').onclick=async()=>{
     }catch{}
   }
   text('shareHint',online?t('Copy this URL to reopen the same settings.','複製此連結即可重開相同設定。'):
-    t('Offline file. Append this query to the address of a local copy. No private file path is included.',
-      '這是離線檔案。把以下參數加在本機副本的網址末端，即可重開情境。當中不包含私人檔案路徑。'));
+    t('Copy these settings. In another local copy, choose Load setup and paste them. The query excludes your file path and private plans.',
+      '複製下列參數，在另一份離線副本選擇「載入設定」再貼上。當中不包含本機路徑或私人計劃。'));
   $('shareUrl').value=value;
   $('shareBox').showModal();
   $('shareUrl').select();
@@ -1662,8 +2346,10 @@ $('replay').onclick = ()=>{
   timer = setTimeout(()=>visual.classList.remove('play'),1400);
 };
 
-let result = [], offset = 0;
 const limit = 6;
+const initialPage=initialParams.get('page');
+let result = [], offset = initialParams.get('view')==='results' && /^[1-9]\d{0,4}$/.test(initialPage)
+  ? (Number(initialPage)-1)*limit : 0;
 function table() {
   const end = Math.min(offset+limit,result.length);
   $('rows').replaceChildren();
@@ -1681,8 +2367,8 @@ function table() {
   $('prev').disabled = offset===0;
   $('next').disabled = end===result.length;
 }
-$('prev').onclick = ()=>{offset -= limit; table();};
-$('next').onclick = ()=>{offset += limit; table();};
+$('prev').onclick = ()=>{offset -= limit; table(); saveURL();};
+$('next').onclick = ()=>{offset += limit; table(); saveURL();};
 
 const tabs={pipeline:'planBtn',results:'resultsBtn',writes:'writeBtn'};
 function tab(name){
@@ -1826,12 +2512,12 @@ function updateGuide(){
   const enabled=guide>=0;
   $('guide').hidden=!enabled;
   pressed($('guideStart'),enabled);
-  text('guideLabel',enabled?t('Exit guide','離開導覽'):t('Guide','導覽'));
+  text('guideLabel',enabled?t('Exit lab','結束練習'):t('Index lab','索引練習'));
   $('guideAction').hidden=guide!==cfg.steps.length-1;
   text('guideAction',state.extras===0?t('Restore both','還原兩個索引'):t('Remove extras','移除額外索引'));
   if(!enabled)return;
   const [,name,cn,body,translation]=cfg.steps[guide];
-  text('stepNumber',t('Guided optimisation','查詢優化導覽')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
+  text('stepNumber',t('Index lab','索引練習')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
   text('stepTitle',t(name,cn));
   text('instruction',t(body,translation));
   $('previousStep').disabled=guide===0;
@@ -1856,10 +2542,11 @@ function render(change=true){
   for(const el of document.querySelectorAll('[data-preset]')) pressed(el,el.dataset.preset===cfg.nameFor(state));
   const report=source.compare(state,pin),r=report.active;
   result=report.rows;
-  if(change) offset=0;
+  if(change || offset>=result.length) offset=0;
   text('count',num(result.length));
   showCode(QuerySql.build(state,result.length));
   drawComparison(report);
+  planView.sync(state,report);
   curve(state,source,pages,t(...cities[branch]));
   text('scanPages',num(pages));
   text('pages',r.cost);
@@ -1881,6 +2568,7 @@ function render(change=true){
   saveURL();
 }
 function selectStep(step){
+  highlight('simulation');
   guide=step;
   if(guide>=0){
     state=cfg.make(cfg.steps[guide][0]);
@@ -1894,6 +2582,7 @@ function selectStep(step){
   render();
 }
 function applyPreset(name){
+  highlight('simulation');
   state=cfg.make(name);
   pin=null; guide=-1;
   tab(name==='writes'?'writes':'pipeline');
@@ -1941,7 +2630,6 @@ function language(chinese){
     el.setAttribute('aria-label',el.title);
   }
   $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name),i)));
-  planView();
   render(false);
 }
 $('en').onclick=()=>language(false);
@@ -1950,10 +2638,12 @@ if(guide>0) {
   const before=cfg.make(cfg.steps[guide-1][0]);
   pin={key:before.key,cover:before.cover};
 }
-const initialView=new URLSearchParams(location.search).get('view');
+const initialView=initialParams.get('view');
 if(Object.hasOwn(tabs,initialView)) tab(initialView);
 else if(guide===cfg.steps.length-1 || cfg.nameFor(state)==='writes') tab('writes');
+highlight(section);
 language(start.lang==='zh-Hant');
+if(section!=='simulation')navigate(section);
 })();
 
 function updateNavigation(chinese) {
@@ -1973,6 +2663,350 @@ function updateNavigation(chinese) {
   share.setAttribute('aria-label',share.title)
   document.getElementById('shareText').textContent = share.title
 }
+
+// Guided walkthrough, design notes and accessible keyboard help.
+;(() => {
+  const q = selector => document.querySelector(selector)
+  const fire = selector => q(selector).click()
+  const setField = (selector, value, type = 'input') => {
+    const field = q(selector)
+    field.value = String(value)
+    field.dispatchEvent(new Event(type, { bubbles: true }))
+  }
+  const cn = () => document.documentElement.lang.startsWith('zh')
+  const t = pair => pair[Number(cn())]
+  const icons = {
+    load:'M7 4H5a2 2 0 0 0-2 2v14h18V6a2 2 0 0 0-2-2h-2 M9 2h6v4H9z M12 9v7m-3-3 3 3 3-3',
+    play:'M7 4 20 12 7 20Z', pause:'M8 5V19 M16 5V19',
+    notes:'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3',
+    keyboard:'M2 5h20v14H2z M6 9h.1 M10 9h.1 M14 9h.1 M18 9h.1 M6 12h.1 M10 12h.1 M14 12h.1 M18 12h.1 M8 15h8',
+    close:'M6 6l12 12M6 18 18 6', left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7',
+    replay:'M4 4v6h6M4.6 9A8 8 0 1 1 5 16'
+  }
+  const anchor = '.mast'
+  const shortcuts = [
+    [' ','Space',['Replay page access','重播頁面讀取'],()=>fire('#replay')],
+    ['arrowleft','←',['Reduce minimum by HK$10','最低金額減 HK$10'],()=>shift(-10)],
+    ['arrowright','→',['Raise minimum by HK$10','最低金額加 HK$10'],()=>shift(10)],
+    ['c','C',['Compare access plans','比較執行計劃'],()=>fire('#showCompare')]
+  ]
+  function shift(n){setField('#minimum',Number(q('#minimum').value)+n)}
+  const question = ['Why can a narrow index cost more than a scan?','為何較窄的索引可能比全表掃描讀取更多次？']
+  const notes = [
+    [['Why it matters','實際影響'],['A branch needs the same order IDs after a query change. Compare the result set before judging the cost.','分店對帳需要取回相同的訂單編號。先核對結果集，再比較查詢成本。']],
+    [['Design decision','設計取捨'],['With branch first, the index can seek to the branch and then scan a range of totals. Including order_id avoids a trip to the heap for every match, at the cost of a wider index to maintain.','以分店為首個索引鍵，再按金額搜尋範圍。加入 order_id 可免去逐筆回表，但要維護較闊的索引。']],
+    [['How to verify','驗證方法'],['Run the Mong Kok preset at HK$910. The model counts each page once. The recorded SQL Server plan includes repeated reads and shows 5 seek reads plus 712 RID lookup reads.','試用旺角 HK$910 案例。模型每頁只計一次。SQL Server 實測計入重複讀取，索引搜尋 5 次，另有 712 次 RID 回表讀取。']],
+    [['Limits','限制'],['These captures use synthetic orders and one database layout. Logical reads alone cannot predict latency. Compare runtime under your workload and check the extra writes.','實測來自合成訂單及一種資料配置。單靠邏輯讀取次數無法預測延遲，還要量度實際工作負載下的執行時間及額外寫入。']]
+  ]
+  function example(minimum,cover=false) {
+    fire(cover ? '[data-preset="seek"]' : '[data-preset="lookup"]')
+    setField('#minimum',minimum)
+  }
+  const steps = [
+    [['Same 4,027 orders','同樣 4,027 筆訂單'],['At HK$500, the scan touches 256 pages. A covering index needs only 36 in this model.','門檻為 HK$500。全表掃描觸及 256 頁，覆蓋索引在模型中只需 36 頁。'],()=>{example(500,true);return '.score'}],
+    [['Remove the order ID','移除訂單編號'],['Without order_id in the index, each match needs a lookup. Together the index and table touch 292 distinct pages.','索引沒有 order_id，每筆訂單都要回表。索引與資料表合共觸及 292 個不同頁面。'],()=>{example(500);return '#visual'}],
+    [['Find the crossover','尋找交叉點'],['Raise the minimum from HK$900 to HK$910. The narrow index drops from 257 to 253 pages, just below a scan.','門檻由 HK$900 增至 HK$910。非覆蓋索引觸及的頁數由 257 降至 253，剛好低於全表掃描。'],()=>{example(910);return '#crossing'}],
+    [['Check SQL Server','核對 SQL Server'],['At HK$910, SQL Server recorded 717 logical reads for the narrow index and 90 for a scan. Repeated reads count.','HK$910 實測中，非覆蓋索引有 717 次邏輯讀取，全表掃描有 90 次。重複讀取亦要計算。'],()=>{example(910);fire('#recordCards button:nth-child(2)');return '#recordings'}],
+    [['Cover the query','覆蓋查詢欄位'],['The covering plan returned the same 712 orders with 6 logical reads. Check write cost before adding the index.','覆蓋索引以 6 次邏輯讀取傳回相同的 712 筆訂單。建立索引前，還要比較寫入成本。'],()=>{example(910,true);fire('#recordCards button:nth-child(3)');return '#recordCards'}]
+  ]
+  const create = (tag, cls, parent, text) => {
+    const element = document.createElement(tag)
+    element.className = cls
+    if (text != null) element.textContent = text
+    if (parent) parent.append(element)
+    return element
+  }
+  const bar = create('div','nc-bar')
+  bar.setAttribute('data-companion','')
+  q(anchor).after(bar)
+  const dialog = create('dialog','nc-dialog',document.body)
+  dialog.setAttribute('aria-labelledby','ncHeading')
+  const head = create('div','nc-top',dialog)
+  const heading = create('h2','',head)
+  heading.id = 'ncHeading'
+  const content = create('div','nc-body',dialog)
+  const tour = create('aside','nc-transport',document.body)
+  tour.hidden = true
+  const progress = create('div','nc-progress',tour)
+  progress.setAttribute('aria-hidden','true')
+  const bars = steps.map(() => create('span','',progress))
+  const caption = create('div','nc-caption',tour)
+  caption.setAttribute('aria-live','polite')
+  caption.setAttribute('aria-atomic','true')
+  const title = create('b','',caption)
+  const explanation = create('p','',caption)
+  const tray = create('div','nc-player',tour)
+  const labels = new Map()
+  function label(button, icon, pair, show) {
+    const value = t(pair)
+    button.title = value
+    button.setAttribute('aria-label',value)
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[icon]+'"/></svg>'
+    if (show) create('span','',button,value)
+    if (button.id==='engineeringNotes') create('span','nc-short',button,t(['Notes','工程筆記']))
+    if (button.id==='loadSetup') create('span','nc-short',button,t(['Load setup','載入設定']))
+  }
+  function control(parent,id,icon,pair,handler,show=false) {
+    const button = create('button','',parent)
+    button.id = id
+    button.type = 'button'
+    button.onclick = handler
+    if(pair) labels.set(button,[icon,pair,show])
+    return button
+  }
+  const notesTitle = ['Engineering notes','工程筆記']
+  const keysTitle = ['Keyboard shortcuts','鍵盤快捷鍵']
+  const trigger = control(bar,'quickTour','play',['30s tour','30 秒導覽'],()=>start(0),true)
+  trigger.setAttribute('aria-controls','tourPanel')
+  trigger.setAttribute('aria-expanded','false')
+  tour.id = 'tourPanel'
+  control(bar,'engineeringNotes','notes',notesTitle,()=>showHelp(false),true)
+  // Offline recipients paste only settings. Never navigate to a pasted address.
+  const loadTitle = ['Load setup','載入設定']
+  const fields = new Set('lang scenario branch min key cover size skew operation batch extras step pin view section capture plan planA planB page zoom'.split(' '))
+  const scenarios = new Set('seek prefix lookup filter reversed writes custom'.split(' '))
+  function setupQueryFromText(value) {
+    const raw = value.trim()
+    if (!raw.startsWith('?') || raw.length > 2048 || raw.includes('#')) return
+    const params = new URLSearchParams(raw)
+    if (!params.size) return
+    for (const [key, setting] of params) {
+      if (!fields.has(key) || params.getAll(key).length !== 1 ||
+          !/^[A-Za-z0-9_.,+-]{1,80}$/.test(setting)) return
+    }
+    if (params.has('scenario') && !scenarios.has(params.get('scenario'))) return
+    if (params.has('lang') && !['zh-Hant','zh','en'].includes(params.get('lang'))) return
+    return '?' + params
+  }
+  function loadSetup() {
+    if (!tour.hidden) stop(false)
+    heading.textContent = t(loadTitle)
+    content.replaceChildren()
+    const form = create('form','nc-load',content)
+    const fieldLabel = create('label','',form,t(['Paste settings from Copy setup','貼上從「複製設定」取得的內容']))
+    fieldLabel.htmlFor = 'setupText'
+    const field = create('textarea','',form)
+    field.id = 'setupText'
+    field.rows = 3
+    field.placeholder = '?scenario=lookup&min=910&section=recorded'
+    field.spellcheck = false
+    field.autocomplete = 'off'
+    field.setAttribute('autocapitalize','off')
+    field.setAttribute('aria-describedby','setupHint setupError')
+    const error = create('p','nc-invalid',form)
+    error.id = 'setupError'
+    error.setAttribute('role','alert')
+    const hint = create('p','nc-footnote',form,t([
+      'This reloads the file and clears imported execution plans. Only the pasted settings are restored.',
+      '這會重新開啟檔案並清除已匯入的執行計劃，只還原貼上的設定。'
+    ]))
+    hint.id = 'setupHint'
+    const apply = create('button','',form,t(['Load and restart','載入並重新開始']))
+    apply.type = 'submit'
+    field.oninput = () => {
+      error.textContent = ''
+      field.removeAttribute('aria-invalid')
+    }
+    form.onsubmit = e => {
+      e.preventDefault()
+      const query = setupQueryFromText(field.value)
+      if (!query) {
+        field.setAttribute('aria-invalid','true')
+        error.textContent = t(['Use a setup beginning with ? from this demo.','請貼上這個示範產生、以 ? 開頭的設定。'])
+        field.focus()
+        return
+      }
+      location.search = query
+    }
+    dialog.showModal()
+    field.focus()
+  }
+  if (location.protocol === 'file:') {
+    const load = control(bar,'loadSetup','load',loadTitle,loadSetup,true)
+    load.setAttribute('aria-haspopup','dialog')
+  }
+  control(bar,'keyHelp','keyboard',keysTitle,()=>showHelp(true),true)
+  control(head,'ncClose','close',['Close','關閉'],()=>dialog.close())
+  const previous = control(tray,'tourBack','left',['Previous step','上一步'],()=>move(-1))
+  const pause = control(tray,'tourPause',null,null,toggle,true)
+  const next = control(tray,'tourNext','right',['Next step','下一步'],()=>move(1))
+  control(tray,'tourExit','close',['End tour','結束導覽'],()=>stop(true))
+  const keys = [
+    ...shortcuts.filter(([key])=>key!==' ' || !matchMedia('(prefers-reduced-motion: reduce)').matches),
+    ['t','T',['Start the tour','開始導覽'],()=>start(0)],
+    ['n','N',notesTitle,()=>showHelp(false)],
+    ['l','L',['Copy setup','複製設定'],()=>fire('#share')],
+    ['r','R',['Reset the experiment','重設實驗'],()=>fire('#reset')],
+    ['?','?',keysTitle,()=>showHelp(true)]
+  ]
+  for (const [id,key] of [['quickTour','T'],['engineeringNotes','N'],['share','L'],['keyHelp','?']]) {
+    q('#'+id).setAttribute('aria-keyshortcuts',key)
+  }
+  let shortcutsEnabled = true
+  function showHelp(isKeys) {
+    if(!tour.hidden) stop(false)
+    heading.textContent = t(isKeys ? keysTitle : notesTitle)
+    content.replaceChildren()
+    if (isKeys) {
+      const option = create('label','nc-check',content)
+      const enabled = create('input','',option)
+      enabled.type = 'checkbox'
+      enabled.id = 'ncShortcuts'
+      enabled.checked = shortcutsEnabled
+      enabled.onchange = () => {shortcutsEnabled=enabled.checked}
+      create('span','',option,t(['Enable shortcuts on this page','啟用本頁快捷鍵']))
+      const rows = keys.concat([['','Esc',['Exit tour or close notes','結束導覽或關閉視窗']]])
+      for (const [,key,name] of rows){
+        const row = create('div','nc-keyline',content)
+        create('span','',row,t(name))
+        create('kbd','',row,key.trim())
+      }
+      create('p','nc-footnote',content,t(['During the tour, use Space to pause or resume and the arrow keys to move between steps. Form controls keep their own keyboard behaviour.','導覽時按空白鍵暫停或繼續，左右鍵切換步驟。操作表單時保留原有按鍵功能。']))
+    } else {
+      create('h3','',content,t(question))
+      for (const [name,body] of notes){
+        create('h4','',content,t(name))
+        create('p','',content,t(body))
+      }
+    }
+    dialog.showModal()
+  }
+  dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return
+    const box = dialog.getBoundingClientRect()
+    if(e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close()
+  })
+  let index=0, elapsed=0, clock=0, handle=0, target=null, playing=false, done=false
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)')
+  const duration = 30000 / steps.length
+  function draw() {
+    const [name,detail] = steps[index]
+    title.textContent = (index+1)+' / '+steps.length+'   ·   '+t(name)
+    explanation.textContent = t(detail)
+    previous.disabled = index===0
+    next.disabled = index===steps.length-1
+    if(done) label(pause,'replay',['Replay','重播'],true)
+    else if(playing) label(pause,'pause',['Pause','暫停'],true)
+    else label(pause,'play',['Resume','繼續'],true)
+    bars.forEach((el,n)=>el.style.setProperty('--played',n<index?1:n===index?elapsed/duration:0))
+  }
+  function translate() {
+    labels.forEach((args,button)=>label(button,...args))
+    tour.setAttribute('aria-label',t(['Guided tour','互動導覽']))
+    trigger.title = t(['Load a guided example in the lab','載入示範案例並開始導覽'])
+    if(!tour.hidden) {
+      draw()
+      requestAnimationFrame(follow)
+    }
+  }
+  new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+  translate()
+  function frame(now) {
+    if (!playing) return
+    elapsed = Math.min(duration,elapsed + Math.max(now-clock,0))
+    clock = now
+    if (elapsed >= duration) {
+      if(index+1<steps.length) return start(index+1)
+      playing=false
+      done=true
+      draw()
+      return
+    }
+    if(!quiet.matches)
+      bars[index].style.setProperty('--played',elapsed/duration)
+    handle = requestAnimationFrame(frame)
+  }
+  function follow() {
+    if(tour.hidden || !target) return
+    const space = innerHeight - tour.getBoundingClientRect().top + 18
+    document.body.style.setProperty('--tour-clearance',space+'px')
+    const bounds = target.getBoundingClientRect()
+    const room = Math.max(0,window.innerHeight-space)
+    const offset = Math.max(16,(room-bounds.height)/2)
+    window.scrollTo({top:scrollY+bounds.top-offset,behavior:'instant'})
+  }
+  function start(n,auto=true) {
+    cancelAnimationFrame(handle)
+    index=n
+    done=false
+    playing=auto
+    elapsed=0
+    target?.classList.remove('nc-highlight')
+    const opening=tour.hidden
+    tour.hidden=false
+    trigger.setAttribute('aria-expanded','true')
+    document.body.classList.add('nc-touring')
+    target=q(steps[index][2]())
+    target?.classList.add('nc-highlight')
+    draw()
+    if(opening || !tour.contains(document.activeElement) || document.activeElement.disabled)
+      pause.focus({preventScroll:true})
+    follow()
+    clock=performance.now()
+    if(playing) handle=requestAnimationFrame(frame)
+  }
+  function move(delta) {
+    const dest=index+delta
+    if(dest>=0 && dest<steps.length) start(dest,false)
+  }
+  function toggle() {
+    if(done) return start(0)
+    playing=!playing
+    cancelAnimationFrame(handle)
+    if(playing) {
+      clock=performance.now()
+      handle=requestAnimationFrame(frame)
+    }
+    draw()
+  }
+  function stop(restore) {
+    cancelAnimationFrame(handle)
+    playing=false
+    target?.classList.remove('nc-highlight')
+    target=null
+    tour.hidden=true
+    trigger.setAttribute('aria-expanded','false')
+    document.body.classList.remove('nc-touring')
+    document.body.style.removeProperty('--tour-clearance')
+    if(restore) {
+      const nearest = document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('section,article')
+      const focus = nearest || trigger
+      if(focus!==trigger && !focus.hasAttribute('tabindex')) {
+        focus.setAttribute('tabindex','-1')
+        focus.addEventListener('blur',()=>focus.removeAttribute('tabindex'),{once:true})
+      }
+      focus.focus({preventScroll:true})
+    }
+  }
+  const resize = new ResizeObserver(()=>{ if (!tour.hidden) follow() })
+  resize.observe(tour)
+  window.addEventListener('resize',follow)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden && playing)toggle()})
+  document.addEventListener('click', e=>{
+    if(!tour.hidden && e.isTrusted && !tour.contains(e.target) && !e.target.closest('#en,#zh')) stop(false)
+  },true)
+  document.addEventListener('input', e=>{if(!tour.hidden && e.isTrusted)stop(false)},true)
+  document.addEventListener('keydown', e=>{
+    if(e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || q('dialog[open]')) return
+    const key=e.key.toLowerCase()
+    if(!tour.hidden && key==='escape') { e.preventDefault();stop(true);return }
+    if(!shortcutsEnabled || (e.shiftKey && key!=='?')) return
+    if(e.target.isContentEditable || e.target.closest('input,select,textarea,[role=slider],[role=grid],[role=tab],[role=application]')) return
+    if(!tour.hidden){
+      if(key==='arrowright' || key==='arrowleft') { e.preventDefault();move(key==='arrowright'?1:-1) }
+      else if(key===' ' && (!e.target.closest('button,a,summary') || e.target===pause)) {
+        e.preventDefault()
+        if(!e.repeat) toggle()
+      }
+      return
+    }
+    if((key===' ' && e.target.closest('button,a,summary')) || (key.startsWith('arrow') && e.target.closest('[tabindex="0"]'))) return
+    const entry=keys.find(row=>row[0]===key)
+    if(!entry) return
+    e.preventDefault()
+    if(!e.repeat || key.startsWith('arrow')) entry[3]()
+  })
+})()
 
 </script>
 </body>

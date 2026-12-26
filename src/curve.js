@@ -1,5 +1,5 @@
 'use strict';
-function QueryCurve({$,text,num,t,changeState,example}){
+function QueryCurve({$,text,num,t,changeState,example,saveURL,startZoomed=false}){
   let points,scan,left,right,zoom=false;
   const input=$('curveMin');
   input.oninput=()=>changeState('min',Number(input.value));
@@ -9,7 +9,7 @@ function QueryCurve({$,text,num,t,changeState,example}){
   $('tipZoom').onclick=()=>{
     zoom=!zoom;
     if(zoom)changeState('min',left.min);
-    else plot();
+    else {plot();saveURL();}
   };
   // Use a native range control for hit testing, touch and keyboard behaviour.
   // Match the SVG coordinates to the control's thumb travel in CSS pixels.
@@ -57,15 +57,16 @@ function QueryCurve({$,text,num,t,changeState,example}){
   }
   new ResizeObserver(plot).observe($('plot'));
   let selected;
-  return (state,source,pages,branch)=>{
+  function render(state,source,pages,branch){
     const series=source.curve(state);
     if(series!==points){
       points=series;
       scan=pages;
-      zoom=false;
       // Ignore exact ties while looking for a change in which path reads less.
       right=points.find((p,i)=>p.cost<scan && points.slice(0,i).some(q=>q.cost>scan));
       left=right && points.slice(0,right.min/10).reverse().find(p=>p.cost>scan);
+      zoom=startZoomed && Boolean(right);
+      startZoomed=false;
     }
     const p=selected=points[state.min/10];
     if(zoom && (state.min<left.min-30 || state.min>right.min+30))zoom=false;
@@ -94,5 +95,7 @@ function QueryCurve({$,text,num,t,changeState,example}){
         t('The scan never visits more pages than the non-covering index.','全表掃描觸及的頁數一直低於或等於非覆蓋索引。'));
     }
     plot();
-  };
+  }
+  render.zoomed=()=>zoom;
+  return render;
 }

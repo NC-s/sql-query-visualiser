@@ -55,6 +55,12 @@
       <button data-preset="lookup" class="action" data-zh="回表成本">Lookup cost</button>
     </div>
   </section>
+  <nav class="gateways" aria-label="Explore / 探索">
+    <button id="showSimulation" aria-controls="simulation"><svg aria-hidden="true"><use href="#seekIcon"/></svg><span><strong data-zh="模擬">Simulation</strong><small id="simulationSummary"></small></span></button>
+    <button id="showRecorded" aria-controls="actualPlan"><svg aria-hidden="true"><use href="#table"/></svg><span><strong data-zh="SQL Server 實測">SQL Server Results</strong><small id="recordedSummary"></small></span></button>
+    <button id="showCompare" aria-controls="planComparison"><svg aria-hidden="true"><use href="#layers"/></svg><span><strong data-zh="對照">Compare</strong><small data-zh="兩個執行計劃" >Two execution plans</small></span></button>
+  </nav>
+  <div id="simulation" tabindex="-1">
   <section class="panel coaching" hidden id="guide">
     <div aria-live="polite"><div id="stepNumber" class="eyebrow"></div><h2 id="stepTitle"></h2><p id="instruction"></p></div>
     <div class="flex">
@@ -236,12 +242,14 @@
      </section>
     </div>
   </div>
-  <section class="panel study" id="actualPlan" aria-labelledby="actualTitle">
+  </div>
+  <section tabindex="-1" class="panel study" id="actualPlan" aria-labelledby="actualTitle">
     <div class="between wrap">
-      <div><div class="eyebrow">SQL Server · ShowPlan XML</div>
+      <div><div class="eyebrow" data-zh="SQL Server 實測 · ShowPlan XML">SQL Server Results · ShowPlan XML</div>
         <h2 id="actualTitle" data-zh="實際執行計劃">Actual Execution Plan</h2>
       </div>
       <div class="flex wrap">
+        <button class="action" hidden id="restoreImport" data-zh="返回匯入計劃">Restore import</button>
         <button class="action" hidden id="clearPlan" data-zh="清除計劃">Clear plan</button>
         <button class="action" id="openPlan" data-zh="匯入 .sqlplan 或 XML">Import .sqlplan or XML</button>
         <input hidden type="file" id="planFile" accept=".sqlplan,.xml" aria-labelledby="openPlan">
@@ -250,14 +258,32 @@
     <section id="recordings" aria-labelledby="recordingsTitle">
       <div class="between wrap">
         <div><h3 id="recordingsTitle" data-zh="SQL Server 2022 實測 · 來源資料表邏輯讀取" >SQL Server 2022 · Source table logical reads</h3>
-        <p class="help" data-zh="開發人員版 · 32,768 筆合成訂單 · 旺角 · 選擇門檻及方案，檢視記錄。">Developer edition · 32,768 synthetic orders · Mong Kok · Select a threshold and a plan to inspect.</p></div>
+        <p class="help" data-zh="開發人員版 · 32,768 筆一般零售合成訂單 · 旺角 · 索引先按分店再按金額排序">Developer edition · 32,768 synthetic retail orders · Mong Kok · Index ordered by branch, then total</p></div>
         <div class="flex" id="prices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+      </div>
+      <div class="pairing between wrap">
+        <span role="status" id="pairStatus"></span>
+        <button class="action" id="loadCapture" data-zh="套用此實測設定">Load recorded preset</button>
       </div>
       <div id="recordCards"></div>
       <p id="sampleHint" aria-live="polite"></p>
-      <p class="help" data-zh="讀取數只計來源資料表，時間包括寫入結果。每組只記錄一次，環境及執行計劃會影響結果。圖表的模擬頁數與這些實測值分開計算。">Source reads exclude writing the result. Times include that write. Each capture is a single observation. These measurements are independent of the simulation above.</p>
+      <div class="evidence" id="evidence">
+        <div>
+          <h3 data-zh="同一查詢，兩種計法">One query, two ways to count</h3>
+          <table id="unitsTable">
+            <thead><tr><th data-zh="存取方式">Path</th><th data-zh="模擬 · 不同頁數">Simulated distinct pages</th><th data-zh="實測 · 邏輯讀取">Measured logical reads</th></tr></thead>
+            <tbody id="unitsBody"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3 data-zh="為何只有模擬出現交叉點？">Why does only the model cross over?</h3>
+          <p data-zh="門檻由 HK$900 提高至 HK$910，非覆蓋索引觸及的不同頁數由 257 降至 253，低於掃描的 256 頁。SQL Server 會重複計算同一頁的讀取。非覆蓋索引錄得 820 和 717 次邏輯讀取，兩次均高於掃描的 90 次。">From HK$900 to HK$910, the non-covering index drops from 257 to 253 distinct pages, crossing the scan’s 256. SQL Server counts repeated page visits. Its 820 and 717 logical reads both exceed the scan’s 90.</p>
+          <button class="action" id="tryCrossing" data-zh="模擬 HK$900 → 910">Explore HK$900 → 910</button>
+        </div>
+      </div>
+      <p class="help" data-zh="模型在每個方案中只計每頁一次。實測讀取只計來源資料表，時間則包括寫入結果。每組只記錄一次，不能由讀取量推算速度提升。">The model counts each page once per path. Measured reads exclude result writes. Timings include those writes. Each capture is one observation. Read counts alone cannot predict a speedup.</p>
     </section>
-    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含檔案或量度結果。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and measurements.</p>
+    <p class="help" data-zh="只在瀏覽器內分析，檔案上限為 8 MiB。查詢文字、物件名稱及參數不會顯示。分享連結不包含匯入檔案或其數據。">Read locally in this tab, up to 8 MiB. SQL text, object names and parameters stay hidden. Shared links omit files and imported data.</p>
     <details id="capture">
       <summary data-zh="在 SQL Server 擷取實際計劃">Capture a plan in SQL Server</summary>
       <ol>
@@ -272,12 +298,14 @@
         <div class="field"><label for="statement" data-zh="查詢陳述式">Statement</label>
           <div class="input-wrap"><select id="statement"></select><svg aria-hidden="true"><use href="#v"/></svg></div>
         </div>
-        <div><span data-zh="估計列數">Est. rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="估計列數">Estimated rows</span><strong id="planEst"></strong></div>
+        <div><span data-zh="實際列數（根節點）">Actual rows (root)</span><strong id="planActual"></strong></div>
         <div><span data-zh="CPU 時間">CPU</span><strong id="planCPU"></strong></div>
         <div><span data-zh="經過時間">Elapsed</span><strong id="planElapsed"></strong></div>
       </div>
       <p id="planKind"></p>
       <p id="planNote" class="help"></p>
+      <button class="action" id="compareCurrent" data-zh="以此計劃作 A 比較">Compare this plan as A</button>
       <table id="operatorTree" aria-labelledby="actualTitle">
         <thead><tr>
           <th data-zh="運算子 · 由外至內">Operator · root first</th><th data-zh="估計列數／次">Est. rows / run</th>
@@ -287,6 +315,35 @@
       </table>
       <p class="help" data-zh="「—」表示檔案缺少完整數據。實際列數、執行次數、邏輯讀取和 CPU 時間按所有執行緒加總。經過時間採用最長執行緒時間。父運算子可包含子運算子時間，請勿跨列加總。">A dash means incomplete or absent data. Actual rows, executions, logical reads and CPU sum across threads. Elapsed time shows the longest thread. Parent times can include child work, so avoid adding times across operators.</p>
       <p class="help" data-zh="邏輯讀取可多次計算同一頁。此處只顯示檔案所記錄的資料，調整上方模擬不會改變實測數據。">Logical reads can count a page repeatedly. Imported values stay fixed when you adjust the simulation above.</p>
+    </div>
+  </section>
+  <section tabindex="-1" class="panel study" id="planComparison" aria-labelledby="comparisonTitle">
+    <div class="eyebrow" data-zh="SQL Server · 運算子比較">SQL Server · Operator comparison</div>
+    <div class="between wrap">
+      <h2 id="comparisonTitle" data-zh="並列比較兩個執行計劃">Compare two execution plans</h2>
+      <div class="flex" id="comparePrices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
+    </div>
+    <p class="help" data-zh="內建計劃沿用上方實測門檻。可分別匯入兩個 .sqlplan 或 XML，每個上限 8 MiB。檔案只在本分頁處理，不會隨連結分享。請自行確認查詢與篩選條件相同。">Built-in plans follow the recorded minimum. Import a .sqlplan or XML on either side, up to 8 MiB each. Imports stay in this tab and are omitted from links. Verify that the queries and filters match.</p>
+    <div class="between wrap compareTools">
+      <span id="compareScope"></span>
+      <button class="action" hidden id="clearImports" data-zh="清除所有匯入檔案">Clear all imports</button>
+    </div>
+    <div class="pairSummary" id="pairSummary" role="status"><strong id="pairImpact"></strong><span id="operatorDiff"></span></div>
+    <div id="briefPair">
+      <table aria-labelledby="comparisonTitle">
+        <thead><tr><th data-zh="指標">Metric</th><th id="briefA"></th><th id="briefB"></th></tr></thead>
+        <tbody id="briefValues"></tbody>
+      </table>
+      <div class="between">
+        <button class="action" id="jumpA" data-zh="查看計劃 A">Inspect A</button>
+        <button class="action" id="jumpB" data-zh="查看計劃 B">Inspect B</button>
+      </div>
+    </div>
+    <div class="sideBySide" id="compareSides"></div>
+    <div class="method">
+      <h3 data-zh="如何判讀估計差距">Reading the row estimates</h3>
+      <p class="help" data-zh="按運算子比較每次估計列數和每次平均實際列數（實際總列數除以執行次數）。琥珀色表示相差至少兩倍，或只有一方為零。「—」表示數據不完整或沒有執行。多執行緒計劃只顯示各執行緒的總數，不計算差距。">Each operator compares estimated rows per execution with actual rows divided by executions. Amber flags a twofold gap or more, or a zero on only one side. A dash means missing data or no executions. For multiple threads, we show totals and skip the gap.</p>
+      <p class="help" data-zh="各樹由根節點開始。編號只供該樹使用。運算子比較按名稱與次數，無法識別的運算子除外。請勿將各層讀取或時間相加。">Each tree starts at its root. Numbers are local to that tree. Operator differences use names and counts, excluding unknown names. Avoid summing reads or timings across levels.</p>
     </div>
   </section>
   <footer class="between"><span data-zh="所有運算都在瀏覽器內完成。SQL Server 的實際執行計劃和耗時可能不同。">Runs in your browser. Actual SQL Server plans and timings may differ.</span><span class="mono">NC-s / SQL QUERY VISUALISER</span></footer>

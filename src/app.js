@@ -11,11 +11,46 @@ const cities = [
   ['Sha Tin','沙田'],['Tsuen Wan','荃灣'],['Tseung Kwan O','將軍澳']
 ];
 
-const curve=QueryCurve({$,text,num,t,changeState,example(){
+const initialParams=new URLSearchParams(location.search);
+const curve=QueryCurve({$,text,num,t,changeState,saveURL,startZoomed:initialParams.get('zoom')==='1',example(){
   applyPreset('lookup');
   changeState('min',900);
 }});
-const planView=QueryPlans.view({$,text,t});
+const planView=QueryPlans.view({$,text,t,saveURL,applyCapture,navigate});
+const sections={simulation:'showSimulation',recorded:'showRecorded',compare:'showCompare'};
+const initialSection=initialParams.get('section');
+let section=Object.hasOwn(sections,initialSection)?initialSection:'simulation';
+function highlight(next){
+  section=next;
+  for(const [key,id] of Object.entries(sections)){
+    if(key===section)$(id).setAttribute('aria-current','location');
+    else $(id).removeAttribute('aria-current');
+  }
+}
+function navigate(next,target){
+  highlight(next);
+  saveURL();
+  const el=$(target||$(sections[next]).getAttribute('aria-controls'));
+  el.tabIndex=-1;
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'start'});
+}
+for(const [key,id] of Object.entries(sections)){
+  $(id).onclick=()=>navigate(key);
+  const region=$($(id).getAttribute('aria-controls'));
+  for(const event of ['input','click'])region.addEventListener(event,()=>{
+    if(section!==key){highlight(key);saveURL();}
+  },true);
+}
+function applyCapture(min,index,linked){
+  if(!linked)return render(false);
+  const cover=index===1?false:index===2?true:state.cover;
+  const next={...state,branch:2,key:'bt',size:32768,skew:'retail',cover,min};
+  const changed=Object.keys(next).some(k=>next[k]!==state[k]);
+  if(changed && guide>=0){guide=-1;pin=null;}
+  state=next;
+  render(changed);
+}
 const cfg=QueryScenarios;
 const start=cfg.parse(location.search);
 let state=start.state,guide=start.guide,pin=null;
@@ -24,12 +59,18 @@ const compact=matchMedia('(max-width:860px)');
 function scenarioSearch(){
   const search=new URLSearchParams(cfg.toSearch(state,zh?'zh-Hant':'en',guide));
   if(!$('writes').hidden) search.set('view','writes');
-  else if(!$('results').hidden) search.set('view','results');
+  else if(!$('results').hidden){
+    search.set('view','results');
+    if(offset>0)search.set('page',String(offset/limit+1));
+  }
   else if(cfg.nameFor(state)==='writes' || guide===cfg.steps.length-1) search.set('view','pipeline');
   if(pin && guide<0) search.set('pin',pin.key+(pin.cover?'+':'-'));
+  if(section!=='simulation')search.set('section',section);
+  if(curve.zoomed())search.set('zoom','1');
+  planView.write(search);
   return '?'+search.toString();
 }
-const bookmark=new URLSearchParams(location.search).get('pin');
+const bookmark=initialParams.get('pin');
 if(guide<0 && /^(?:bt|tb|b|t)[+-]$/.test(bookmark||'')){
   pin={key:bookmark.slice(0,-1),cover:bookmark.endsWith('+')};
 }
@@ -58,8 +99,8 @@ $('share').onclick=async()=>{
     }catch{}
   }
   text('shareHint',online?t('Copy this URL to reopen the same settings.','複製此連結即可重開相同設定。'):
-    t('Offline file. Append this query to the address of a local copy. No private file path is included.',
-      '這是離線檔案。把以下參數加在本機副本的網址末端，即可重開情境。當中不包含私人檔案路徑。'));
+    t('Copy these settings. In another local copy, choose Load setup and paste them. The query excludes your file path and private plans.',
+      '複製下列參數，在另一份離線副本選擇「載入設定」再貼上。當中不包含本機路徑或私人計劃。'));
   $('shareUrl').value=value;
   $('shareBox').showModal();
   $('shareUrl').select();
@@ -183,8 +224,10 @@ $('replay').onclick = ()=>{
   timer = setTimeout(()=>visual.classList.remove('play'),1400);
 };
 
-let result = [], offset = 0;
 const limit = 6;
+const initialPage=initialParams.get('page');
+let result = [], offset = initialParams.get('view')==='results' && /^[1-9]\d{0,4}$/.test(initialPage)
+  ? (Number(initialPage)-1)*limit : 0;
 function table() {
   const end = Math.min(offset+limit,result.length);
   $('rows').replaceChildren();
@@ -202,8 +245,8 @@ function table() {
   $('prev').disabled = offset===0;
   $('next').disabled = end===result.length;
 }
-$('prev').onclick = ()=>{offset -= limit; table();};
-$('next').onclick = ()=>{offset += limit; table();};
+$('prev').onclick = ()=>{offset -= limit; table(); saveURL();};
+$('next').onclick = ()=>{offset += limit; table(); saveURL();};
 
 const tabs={pipeline:'planBtn',results:'resultsBtn',writes:'writeBtn'};
 function tab(name){
@@ -347,12 +390,12 @@ function updateGuide(){
   const enabled=guide>=0;
   $('guide').hidden=!enabled;
   pressed($('guideStart'),enabled);
-  text('guideLabel',enabled?t('Exit guide','離開導覽'):t('Guide','導覽'));
+  text('guideLabel',enabled?t('Exit lab','結束練習'):t('Index lab','索引練習'));
   $('guideAction').hidden=guide!==cfg.steps.length-1;
   text('guideAction',state.extras===0?t('Restore both','還原兩個索引'):t('Remove extras','移除額外索引'));
   if(!enabled)return;
   const [,name,cn,body,translation]=cfg.steps[guide];
-  text('stepNumber',t('Guided optimisation','查詢優化導覽')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
+  text('stepNumber',t('Index lab','索引練習')+' · 0'+(guide+1)+' / 0'+cfg.steps.length);
   text('stepTitle',t(name,cn));
   text('instruction',t(body,translation));
   $('previousStep').disabled=guide===0;
@@ -377,10 +420,11 @@ function render(change=true){
   for(const el of document.querySelectorAll('[data-preset]')) pressed(el,el.dataset.preset===cfg.nameFor(state));
   const report=source.compare(state,pin),r=report.active;
   result=report.rows;
-  if(change) offset=0;
+  if(change || offset>=result.length) offset=0;
   text('count',num(result.length));
   showCode(QuerySql.build(state,result.length));
   drawComparison(report);
+  planView.sync(state,report);
   curve(state,source,pages,t(...cities[branch]));
   text('scanPages',num(pages));
   text('pages',r.cost);
@@ -402,6 +446,7 @@ function render(change=true){
   saveURL();
 }
 function selectStep(step){
+  highlight('simulation');
   guide=step;
   if(guide>=0){
     state=cfg.make(cfg.steps[guide][0]);
@@ -415,6 +460,7 @@ function selectStep(step){
   render();
 }
 function applyPreset(name){
+  highlight('simulation');
   state=cfg.make(name);
   pin=null; guide=-1;
   tab(name==='writes'?'writes':'pipeline');
@@ -462,7 +508,6 @@ function language(chinese){
     el.setAttribute('aria-label',el.title);
   }
   $('branch').replaceChildren(...cities.map((name,i)=>new Option((i?'0'+i+'  ·  ':'')+t(...name),i)));
-  planView();
   render(false);
 }
 $('en').onclick=()=>language(false);
@@ -471,10 +516,12 @@ if(guide>0) {
   const before=cfg.make(cfg.steps[guide-1][0]);
   pin={key:before.key,cover:before.cover};
 }
-const initialView=new URLSearchParams(location.search).get('view');
+const initialView=initialParams.get('view');
 if(Object.hasOwn(tabs,initialView)) tab(initialView);
 else if(guide===cfg.steps.length-1 || cfg.nameFor(state)==='writes') tab('writes');
+highlight(section);
 language(start.lang==='zh-Hant');
+if(section!=='simulation')navigate(section);
 })();
 
 function updateNavigation(chinese) {

@@ -4,6 +4,16 @@ The same 4,027 orders can touch **256, 36 or 292 distinct simulated pages**. Exp
 
 Open [index.html](index.html) from a downloaded copy in a browser. The whole demo runs locally with synthetic data. It needs no database, sign-in, server or build. The button marked **繁中** switches to Traditional Chinese.
 
+Choose **30s tour** to watch the simulated crossover and check what SQL Server actually read. **Engineering notes** explains the trade-offs. Press **?** for keyboard shortcuts.
+
+Press **T** to start the tour, **N** for engineering notes or **L** to copy the current setup. During the tour, use **Space** to pause or resume, **←** and **→** to move between steps and **Esc** to exit. Select **Keyboard shortcuts** to disable page shortcuts. The tour runs on the actual controls and leaves the example open for editing.
+
+| Section | What to inspect |
+| --- | --- |
+| Simulation | Distinct pages, exact order IDs, the index key and the cost of writes |
+| SQL Server Results | Twelve recorded execution plans and a local ShowPlan inspector |
+| Compare | Two plans side by side, including private imports, operator changes and row estimate gaps |
+
 ## A two-minute walkthrough
 
 1. Start with **Targeted seek**. Compare the table scan with an index on branch and total that also includes the order ID.
@@ -12,7 +22,7 @@ Open [index.html](index.html) from a downloaded copy in a browser. The whole dem
 4. Open **Dataset** in the query builder. Change the branch distribution or number of orders to see how selectivity changes.
 5. In **Write cost**, update order totals with two additional indexes. Inspect the counting assumptions before interpreting the numbers.
 
-Choose **Guide** to step through five worked examples, starting with 7,994 lookups and 3,967 rows removed by a residual filter. Use **Back** to revisit a decision. In step 5 set **Other indexes** to **None** or use **Remove extras**. Compare 4,000 → 2,000 entry edits and 32,000 → 24,000 field bytes, then choose **Finish**. Of the two extra indexes, only the one on total needs updating. Other setting changes leave the guide.
+Choose **Index lab** to step through five worked examples, starting with 7,994 lookups and 3,967 rows removed by a residual filter. Use **Back** to revisit a decision. In step 5 set **Other indexes** to **None** or use **Remove extras**. Compare 4,000 → 2,000 entry edits and 32,000 → 24,000 field bytes, then choose **Finish**. Of the two extra indexes, only the one on total needs updating. Other setting changes leave the exercise.
 
 ## Find the tipping point
 
@@ -27,7 +37,7 @@ With 32,768 retail orders and branch first, the higher minimum skips four more h
 
 ## Share a scenario
 
-Append a query to the file address. On a hosted copy, **Copy link** copies the full scenario URL. The offline version provides just the query so it never shares your local path.
+When using the offline file, select **Load setup** and paste a query from this demo. This reloads the file and clears local imports. On a hosted copy, **Copy setup** copies the full scenario URL. The offline version provides just the query so it never shares your local path.
 
 | Query | Opens |
 |---|---|
@@ -38,10 +48,17 @@ Append a query to the file address. On a hosted copy, **Copy link** copies the f
 | `?step=5&extras=0` | Guided write comparison after removing both extras |
 | `?scenario=lookup&min=900` | Just before the simulated crossover |
 | `?lang=zh-Hant&step=1` | First step in the guided optimisation |
+| `?scenario=lookup&min=910&section=recorded` | Recorded non-covering plan with 717 source reads |
+| `?section=compare&planA=baseline&planB=covered` | Recorded heap scan alongside the covering index |
+| `?min=910&view=results&page=2&zoom=1` | Orders 7–12 at HK$910 with the crossover in focus |
+
+The query preserves the language, filters, current section, simulation tab, results page, curve zoom, pinned design and built-in plans. If an import is open, the link reopens the last built-in choice for that slot. Raw files, filenames, imported statements and counters never enter the link.
 
 ## Recorded plans
 
-Open **Actual Execution Plan** and select a minimum order amount. Select any of the four cards to inspect its operator tree. Imported files can replace that view locally. The simulation and the recordings are independent.
+In **SQL Server Results**, choose a minimum and select any of the four plans. Thresholds follow the simulation in both directions when the dataset and query match the capture. Selecting a covering or non-covering plan updates the simulated index choice. A scan or optimiser selection changes only the inspector.
+
+The captures use 32,768 retail orders, Mong Kok, the branch then total key and a minimum of HK$500, HK$900 or HK$910. Other settings show a separate example. **Load recorded preset** explicitly applies that example to the simulation. The recorded measurements stay fixed.
 
 A local SQL Server 2022 Developer 16.0.4335.5 instance ran the lab against 32,768 seeded synthetic orders in tempdb. All four statements returned identical rows at each threshold. The columns count source-table logical reads from STATISTICS IO.
 
@@ -52,6 +69,13 @@ A local SQL Server 2022 Developer 16.0.4335.5 instance ran the lab against 32,76
 | HK$910 | 712 | 90 | 717 | 6 | 6 |
 
 The first non-covering plan performed 14 index reads plus 4,027 RID lookups. The simulated crossing between 900 and 910 did not occur in the measured logical reads. Estimated and actual row counts can differ. The source reads exclude inserts into the result table variables. Statement timings include that work. Each capture is one observation on this instance. It gives no guarantee about latency elsewhere.
+
+### Compare two plans
+
+1. Choose **Compare** or press **C**. The initial pair shows the non-covering and covering indexes. Look for the RID Lookup and Nested Loops in A. On phones the summary table compares A and B above each tree.
+2. Switch to HK$910. Source logical reads drop from 717 to 6 for the same 712 orders. The 713 reads on Table Insert belong to result capture and are excluded from both totals. The estimate of 1,451.63 rows exceeds the actual count by a factor of 2.04. Amber marks gaps of at least 2× and cases where only one count is zero. A RID Lookup with one estimated row per execution and 712 rows in 712 executions is on estimate.
+3. To check your own pair, use **Import A** and **Import B**. Each accepts a local .sqlplan or XML file up to 8 MiB and has its own statement selector. Verify the query, data and filters in SSMS. A private plan provides operator counters. The source IO totals in the summary are available only for built-in captures.
+4. **Clear A** or **Clear B** returns one side to its built-in plan. **Clear all imports** also removes the separate inspector import. Reloading the page discards all imported data.
 
 ### Optional local recapture
 
@@ -73,7 +97,7 @@ Compare that summary with `src/measurements.json`. Only numeric fields, recognis
 2. Run the complete batch once with F5. It seeds a connection-local heap. Each of four INSERT…SELECT statements enables STATISTICS IO, TIME and XML for its own measurement. Setup, verification and index builds are outside those blocks.
 3. Confirm that the default batch reports 32,768 source rows, 4,027 matching orders and agreement across all four result sets. A mismatch raises an error. The batch drops its own heap. Disconnecting also releases local temporary objects.
 4. In **Messages** read logical reads for `#NcsQueryLabOrders` under each statement. Distinguish execution time from compile time. Each statement includes the cost of capturing its results in a table variable.
-5. Open each of the four XML result cells and save the plan separately as a `.sqlplan` or `.xml` file. Under **Actual Execution Plan** choose **Import .sqlplan or XML**. Import files one at a time. A file containing multiple plans has a statement picker.
+5. Open each of the four XML result cells and save the plan separately as a `.sqlplan` or `.xml` file. Under **Actual Execution Plan** choose **Import .sqlplan or XML**. Use **Compare this plan as A** to reuse that selection in the comparison. If a tour or card opens a recording, **Restore import** returns to the local inspection.
 
 | Lab statement | Source access to inspect |
 |---|---|
@@ -82,7 +106,7 @@ Compare that summary with `src/measurements.json`. Only numeric fields, recognis
 | 3 · Forced covering | Index access with all projected columns available |
 | 4 · After indexing | The optimiser's choice among available paths |
 
-Treat the table as an inspection guide. The imported operator tree supplies the observed choices. Compare estimated rows per execution with actual rows across all executions. A dash means the file lacks a complete counter. Recorded zeroes remain visible. A plan without runtime counters can still show estimates. Keep raw plans private because they can contain SQL text, parameters and object names. The viewer shows only recognised operator names, numeric counters, generated statement labels and tree references. **Clear plan** discards the current import. A reload or a shared URL carries no imported data.
+Treat the table as an inspection guide. The imported operator tree supplies the observed choices. The actual rows column sums executions. Compare the per-execution estimate with that total divided by the execution count. The viewer skips this calculation when counters are incomplete, the operator never ran or it reports multiple threads. A dash means the file lacks a complete counter. Recorded zeroes remain visible. A plan without runtime counters can still show estimates. Keep raw plans private because they can contain SQL text, parameters and object names. The viewer shows only recognised operator names, numeric counters, generated statement labels and tree references. **Clear plan** discards the inspector import. Any copies in the comparison have separate controls. A reload or a shared URL carries no imported data.
 
 The simulated distinct pages and write counters are educational units. Real engine statistics depend on the actual access plan, row layout and cache activity. The browser's write model is separate from the four SQL read comparisons.
 
@@ -101,7 +125,7 @@ The optional browser suite requires Playwright and its Chromium browser, or an i
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
-node --test tests/integration.test.cjs tests/plans.test.cjs tests/measurements.test.cjs
+node --test tests/*.test.cjs
 ```
 
 The tests exercise JavaScript, SQL generation, browser interactions, accessibility controls, locale changes and responsive layouts. The measured examples are checked independently against the execution counters.
@@ -110,13 +134,19 @@ Read [Architecture](docs/architecture.md) and [Design decisions](docs/design-dec
 
 ## 繁體中文
 
-在「實際執行計劃」選 HK$500、HK$900 或 HK$910，再點選四個實測方案之一查看運算子。測試採用 SQL Server 2022 Developer 及合成資料，每組只量度一次。模擬頁數在 HK$900 至 HK$910 之間出現交叉，實際讀取則是兩個門檻都由覆蓋索引佔優。
+在「SQL Server 實測」選 HK$500、HK$900 或 HK$910，再點選四個實測方案之一查看運算子。測試採用 SQL Server 2022 Developer 及合成資料，每組只量度一次。模擬頁數在 HK$900 至 HK$910 之間出現交叉，實際讀取則是兩個門檻都由覆蓋索引佔優。
 
-下載後用瀏覽器開啟 `index.html`，按「繁中」和「導覽」。兩個索引方案與全表掃描會比對每一個訂單編號。在「調整查詢」切換資料量與分布，再到「寫入成本」比較維護代價。
+下載後用瀏覽器開啟 `index.html`，按「繁中」和「30 秒導覽」。兩個索引方案與全表掃描會比對每一個訂單編號。在「調整查詢」切換資料量與分布，再到「寫入成本」比較維護代價。
 
 頁數代表模擬中觸及的不同頁面。若要在 SQL Server 驗證，按「複製測試批次」，在新的測試連線執行整個批次，對照四次查詢的實際統計。批次僅建立本機暫存資料表和資料表變數。
 
-在導覽第五步選擇「移除額外索引」，比較項目變動由 4,000 降至 2,000 和欄位位元組由 32,000 降至 24,000，然後按「完成」。在「查詢臨界點」切換 HK$900 與 HK$910，非覆蓋索引由 257 頁降至 253 頁，全表掃描維持 256 頁。這個交叉點只適用於此模擬。
+在「索引練習」第五步選擇「移除額外索引」，比較項目變動由 4,000 降至 2,000 和欄位位元組由 32,000 降至 24,000，然後按「完成」。在「查詢臨界點」切換 HK$900 與 HK$910，非覆蓋索引由 257 頁降至 253 頁，全表掃描維持 256 頁。這個交叉點只適用於此模擬。
+
+旺角、32,768 筆一般零售訂單、索引先按分店再按金額排序，而且門檻為 HK$500、HK$900 或 HK$910 時，模擬與實測會同步選擇門檻。其他設定會顯示獨立範例。按「套用此實測設定」才會取代模擬查詢。
+
+在 HK$910 比較同樣的 712 筆訂單，非覆蓋索引需讀取 717 次，覆蓋索引只需 6 次。Table Insert 的 713 次讀取屬於寫入結果，兩邊的來源讀取總數均已排除。若匯入的計劃顯示不同的根節點列數，請先核對查詢及篩選條件。
+
+按「對照」或 C 鍵，並列比較兩個計劃。用「匯入 A」和「匯入 B」分別選擇本機檔案，每個上限 8 MiB。琥珀色標記代表每次估計列數與每次平均實際列數相差至少兩倍，或只有一方為零。缺少數據、未執行或多執行緒時不計算差距。「清除所有匯入檔案」可同時清除兩側及檢視器的資料。
 
 在 SSMS 使用有 SHOWPLAN 權限的測試連線，保持「包括實際執行計劃」關閉。批次會分別擷取四個查詢的 STATISTICS IO、TIME 和 XML。把四個 XML 結果分別另存為 .sqlplan 或 .xml，逐一匯入「實際執行計劃」。查看來源運算子的估計與實際列數、邏輯讀取、CPU 和經過時間。「—」代表檔案沒有完整數據。只在瀏覽器內分析，分享連結不會包含匯入內容。
 

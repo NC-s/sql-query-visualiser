@@ -19,7 +19,7 @@ test('all twelve SQL Server captures reconcile source reads and rows independent
   }
   assert.doesNotMatch(JSON.stringify(sample),/StatementText|ShowPlanXML|QueryHash|#NcsQueryLabOrders|ObjectId|ParameterList/i);
 });
-test('read-only plan snapshots work on phones and remain separate from the simulator',async()=>{
+test('read-only plan snapshots work on phones and align with matching simulation settings',async()=>{
   const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
   try{
     const p=await b.newPage({viewport:{width:320,height:720},offline:true,reducedMotion:'reduce',hasTouch:true});
@@ -40,7 +40,7 @@ test('read-only plan snapshots work on phones and remain separate from the simul
       }
       await p.click(i%2?'#en':'#zh');
       assert.match(await p.locator('#planStatus').textContent(),new RegExp('HK.+'+c.min));
-      assert.equal(await p.locator('#minimum').inputValue(),'500');
+      assert.equal(await p.locator('#minimum').inputValue(),String(c.min));
     }
     await p.click('#clearPlan');
     assert.equal(await p.locator('#planNodes tr').count(),0);
