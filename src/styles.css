@@ -637,8 +637,7 @@ header.lab-head{--nav-accent:var(--lime);background:#101416;border-bottom-color:
 #pairEvidence h3{font-size:14px;margin:0 0 9px}
 #pairEvidence p{font-size:13px;color:#bccbd5;line-height:1.5;margin:9px 0 0}
 #pairEvidence .decision{border-left:1px solid var(--line);padding-left:20px}
-.labActions{margin-top:10px}
-#pairEvidence #labControl{color:#e0e8ee}
+#modelWrites{margin-top:9px}
 #pairEvidence #writeHint{color:var(--amber);font-size:12px}
 .barLine{display:grid;grid-template-columns:9em 1fr 4em;align-items:center;gap:7px;min-height:23px;color:var(--purple);font-size:13px}
 .barLine+.barLine{color:var(--lime)}
@@ -651,7 +650,7 @@ header.lab-head{--nav-accent:var(--lime);background:#101416;border-bottom-color:
   #pairEvidence{grid-template-columns:1fr;gap:10px;padding:10px}
   #pairEvidence .decision{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
   .barLine{grid-template-columns:8em 1fr 3.3em;font-size:12px}
-  .labActions button{min-height:40px}
+  #modelWrites{min-height:40px}
   #pairSummary.recorded{background:#1c3022}
   #pairSummary.recorded #operatorDiff{font-size:11px}
 }

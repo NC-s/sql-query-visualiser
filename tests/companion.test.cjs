@@ -49,8 +49,7 @@ test('offline guided example, notes, keyboard navigation and manual handoff',asy
         if(step===5){
           assert.equal(await page.locator('.nc-highlight').getAttribute('id'),'pairEvidence');
           assert.equal(await page.locator('#showCompare').getAttribute('aria-current'),'location');
-          assert.match(await page.innerText('#pairImpact'),/717 (?:vs|對) 6.*712/);
-          assert.match(await page.innerText('#labControl'),lang==='en'?/INDEX hints.*90 reads.*no hint.*6 reads/:/INDEX.*90 次.*自行選擇.*6 次/);
+          assert.match(await page.innerText('#pairImpact'),/717 → 6.*712/);
           assert.match(await page.innerText('#estimateReason'),/1,451.63.*2.04×/);
           assert.deepEqual(await page.locator('#readBars b').allTextContents(),['717','6']);
         }

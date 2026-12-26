@@ -504,19 +504,6 @@ const QueryPlans=(()=>{
       list.replaceChildren(fragment);
       list.scrollTop=0;
     }
-    // Reproduce the selected lab capture, even if the simulator has diverged.
-    // Never include a visitor's imported plans or user-supplied query text.
-    $('exportBatch').onclick=()=>{
-      if(sides.some(slot=>slot.local))return;
-      const sample=cases[capture];
-      const fixed={...QueryScenarios.make('seek'),min:sample.min};
-      const {batch}=QuerySql.build(fixed,sample.rows);
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(new Blob([batch],{type:'text/plain;charset=utf-8'}));
-      link.download='verify-'+sample.min+'.sql';
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-    };
     function drawEvidence(){
       const sample=cases[capture];
       const peak=Math.max(...sides.map(s=>sample.reads[s.builtIn]));
@@ -540,11 +527,6 @@ const QueryPlans=(()=>{
           '非覆蓋索引 · 搜尋讀取 '+format(seek)+' 次，另有 '+format(lookup)+' 次 RID 回表讀取。包含 order_id 可省去回表。'):
         t('Logical reads include repeated page visits. The simulation counts distinct pages. Neither predicts latency.',
           '邏輯讀取會計入重複讀取。模擬只計不同頁數，兩者都不能預測延遲。'));
-      const scan=format(sample.reads[0]),automatic=format(sample.reads[3]);
-      text('labControl',t(
-        'INDEX hints force the two index plans. Heap scan: '+scan+' reads. With both indexes available and no hint, SQL Server used '+automatic+' reads.',
-        '兩個索引方案均用 INDEX 提示指定索引。全表掃描讀取 '+scan+' 次。建立兩個索引後，讓 SQL Server 自行選擇則讀取 '+automatic+' 次。'));
-      text('exportBatch',t('Download HK$'+sample.min+' SQL','下載 HK$'+sample.min+' 測試 SQL'));
       const workload={...QueryScenarios.make('seek'),batch:1000};
       const [thin,wide]=[false,true].map(cover=>format(QueryEngine.writes(workload,cover).bytes));
       text('writeHint',t('Model · Adding order_id raises the index payload from '+thin+' to '+wide+' bytes per 1,000 inserts.',
@@ -617,7 +599,7 @@ const QueryPlans=(()=>{
         const difference=delta===0?t('No change','不變'):delta<0?
           t(format(-delta)+' fewer reads','減少 '+format(-delta)+' 次讀取'):
           t(format(delta)+' more reads','增加 '+format(delta)+' 次讀取');
-        text('pairImpact',t('Source logical reads · ','來源邏輯讀取 · ')+format(first)+t(' vs ',' 對 ')+format(last)+' · '+difference+
+        text('pairImpact',t('Source logical reads · ','來源邏輯讀取 · ')+format(first)+' → '+format(last)+' · '+difference+
           t(' · Same '+format(a)+' orders',' · 同樣 '+format(a)+' 筆訂單'));
       }
       text('operatorDiff',diff.length?t('Operator counts (A → B) · ','運算子數目（A → B）· ')+diff.join(' · '):

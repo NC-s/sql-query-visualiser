@@ -58,7 +58,7 @@
     [['HK$900 · Scan wins','HK$900 · 掃描較少頁'],['The index touches 11 index pages and 246 table pages. Together they exceed the scan by one page.','非覆蓋索引觸及 11 頁索引和 246 頁資料，合共 257 頁，比全表掃描多一頁。'],()=>crossover(900)],
     [['HK$910 · The model flips','HK$910 · 模擬結果逆轉'],['Four fewer table pages bring the total down to 253. This model counts each page only once.','門檻調高 HK$10，少讀四頁資料，總數降至 253 頁。模擬中每頁只計一次。'],()=>crossover(910)],
     [['Repeated reads count','重複讀取也要計算'],['SQL Server recorded 5 seek reads and 712 RID lookup reads. The scan took only 90 logical reads.','SQL Server 錄得 5 次索引搜尋讀取及 712 次 RID 回表讀取，全表掃描只需 90 次邏輯讀取。'],()=>{example(910);fire('#recordCards button:nth-child(2)');return '#recordings'}],
-    [['Same 712 orders · 717 vs 6 reads','同樣 712 筆訂單 · 717 對 6 次讀取'],['Both index choices were forced. Without a hint SQL Server chose the covering index, avoiding all 712 lookups.','測試分別指定兩個索引。讓 SQL Server 自選時，它採用覆蓋索引，省下 712 次回表。'],finishComparison]
+    [['Same 712 orders · 717 → 6 reads','同樣 712 筆訂單 · 717 → 6 次讀取'],['Including order_id removes every RID lookup. A wider index also costs more to store and update.','索引加入 order_id 後，省下所有 RID 回表查詢。索引變闊也會增加儲存及更新成本。'],finishComparison]
   ]
   const create = (tag, cls, parent, text) => {
     const element = document.createElement(tag)

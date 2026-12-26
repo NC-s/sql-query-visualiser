@@ -336,16 +336,12 @@
         <h3 id="recordedContext"></h3>
         <div id="readBars"></div>
         <p id="seekExplanation"></p>
-        <p id="labControl"></p>
         <p id="writeHint"></p>
       </div>
       <div class="decision">
         <h3 data-zh="估計與實際列數" >Estimate vs actual</h3>
         <p id="estimateReason"></p>
-        <div class="flex wrap labActions">
-          <button id="modelWrites" class="action" data-zh="比較 1,000 次新增的寫入成本">Model 1,000 inserts</button>
-          <button id="exportBatch" class="action"></button>
-        </div>
+        <button id="modelWrites" class="action" data-zh="比較 1,000 次新增的寫入成本">Model 1,000 inserts</button>
       </div>
     </section>
     <p class="help importHint" data-zh="可匯入 .sqlplan 或 XML，每個上限 8 MiB。檔案只在本機處理，連結不包含其內容。請先核對查詢及篩選條件。">Import .sqlplan or XML files up to 8 MiB each. Files stay in this tab and out of shared links. Verify the queries and filters first.</p>

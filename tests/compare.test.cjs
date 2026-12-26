@@ -149,7 +149,7 @@ test('setup preserves result page, curve zoom and inspector choices without misl
     assert.match(await read('recordedSummary'),/Table scan.*90 logical/);
     assert.equal(await read('planActual'),'712');
     assert.equal(await read('planEst'),'1,451.63');
-    assert.match(await read('pairImpact'),/717 vs 6.*711 fewer/);
+    assert.match(await read('pairImpact'),/717 → 6.*711 fewer/);
     assert.match(await read('sideA'),/excluded from source reads/);
     assert.equal(await read('range'),'7–12 / 712');
     assert.equal(await read('tipZoom'),'Full range');
