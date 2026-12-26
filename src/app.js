@@ -473,16 +473,6 @@ function changeState(k,v){
 }
 for(const el of document.querySelectorAll('[data-preset]')) el.onclick=()=>applyPreset(el.dataset.preset);
 $('reset').onclick=()=>applyPreset('seek');
-$('modelWrites').onclick=()=>{
-  // A controlled write comparison keeps the recorded query's keys and amount.
-  const min=planView.recordedMinimum();
-  state={...cfg.make('seek'),min,batch:1000};
-  pin=null;
-  guide=-1;
-  tab('writes');
-  render();
-  navigate('simulation','writes');
-};
 $('pin').onclick=()=>{
   guide=-1;
   pin=pin?null:{key:state.key,cover:state.cover};

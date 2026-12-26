@@ -318,33 +318,17 @@
     </div>
   </section>
   <section tabindex="-1" class="panel study" id="planComparison" aria-labelledby="comparisonTitle">
-    <div class="eyebrow" data-zh="SQL 查詢視覺化 · SQL Server 2022">SQL Query Visualiser · SQL Server 2022</div>
+    <div class="eyebrow" data-zh="SQL Server · 運算子比較">SQL Server · Operator comparison</div>
     <div class="between wrap">
       <h2 id="comparisonTitle" data-zh="並列比較兩個執行計劃">Compare two execution plans</h2>
-      <div class="flex wrap">
-        <div class="flex" id="comparePrices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
-        <button id="tourFromCompare" class="action" aria-controls="tourPanel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg><span data-zh="30 秒導覽">30s tour</span></button>
-      </div>
+      <div class="flex" id="comparePrices" role="group" aria-label="Minimum order / 最低訂單金額"></div>
     </div>
+    <p class="help" data-zh="內建計劃沿用上方實測門檻。可分別匯入兩個 .sqlplan 或 XML，每個上限 8 MiB。檔案只在本分頁處理，不會隨連結分享。請自行確認查詢與篩選條件相同。">Built-in plans follow the recorded minimum. Import a .sqlplan or XML on either side, up to 8 MiB each. Imports stay in this tab and are omitted from links. Verify that the queries and filters match.</p>
     <div class="between wrap compareTools">
       <span id="compareScope"></span>
       <button class="action" hidden id="clearImports" data-zh="清除所有匯入檔案">Clear all imports</button>
     </div>
     <div class="pairSummary" id="pairSummary" role="status"><strong id="pairImpact"></strong><span id="operatorDiff"></span></div>
-    <section id="pairEvidence" aria-labelledby="recordedContext">
-      <div>
-        <h3 id="recordedContext"></h3>
-        <div id="readBars"></div>
-        <p id="seekExplanation"></p>
-        <p id="writeHint"></p>
-      </div>
-      <div class="decision">
-        <h3 data-zh="估計與實際列數" >Estimate vs actual</h3>
-        <p id="estimateReason"></p>
-        <button id="modelWrites" class="action" data-zh="比較 1,000 次新增的寫入成本">Model 1,000 inserts</button>
-      </div>
-    </section>
-    <p class="help importHint" data-zh="可匯入 .sqlplan 或 XML，每個上限 8 MiB。檔案只在本機處理，連結不包含其內容。請先核對查詢及篩選條件。">Import .sqlplan or XML files up to 8 MiB each. Files stay in this tab and out of shared links. Verify the queries and filters first.</p>
     <div id="briefPair">
       <table aria-labelledby="comparisonTitle">
         <thead><tr><th data-zh="指標">Metric</th><th id="briefA"></th><th id="briefB"></th></tr></thead>
