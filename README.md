@@ -1,24 +1,28 @@
 # SQL Query Visualiser
 
-[Open the demo](https://nc-s.github.io/sql-query-visualiser/) · [Compare the HK$910 plans](https://nc-s.github.io/sql-query-visualiser/?lang=en&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered) · [繁體中文](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered)
+[Open the demo](https://nc-s.github.io/sql-query-visualiser/) · [Compare five HK$910 plans](https://nc-s.github.io/sql-query-visualiser/?lang=en&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered&control=1) · [繁體中文](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered&control=1)
 
-**Why did an index seek cost more reads than a table scan?** The query needed the order ID for 712 Mong Kok orders of HK$910 or more. The key-only index could filter by branch and total, but each match required another trip to the heap for its ID.
+**Would SQL Server choose the index that cost 717 reads?** With just the non-covering index available, SQL Server scanned the heap in **90 logical reads**. After adding a covering index, it chose a seek in **6 reads**. Both queries returned the same 712 Mong Kok orders of HK$910 or more.
 
-| Access path | Source logical reads | What the plan did |
-| --- | ---: | --- |
-| Heap before indexing | 90 | Scanned 32,768 synthetic orders |
-| Forced key-only index | 717 | 5 seek reads plus 712 RID lookup reads |
-| Forced covering index | 6 | Read `order_id` directly via `INCLUDE` |
-| Optimiser choice with both indexes | 6 | Used an index seek without an index hint |
+The **717 vs 6** comparison forces each index with an `INDEX` hint. The key-only index could filter by branch and amount, but SQL Server had to fetch each order ID from the heap.
 
-All four queries returned the same rows. These are [recorded measurements](src/measurements.json) from one SQL Server 2022 Developer run (16.0.4335.5). The two `INDEX` hints isolate the cost of lookups. The figures measure logical reads, including repeated page visits. They cannot predict a production speedup.
+| Indexes available | Index hint | Source path | Logical reads |
+| --- | --- | --- | ---: |
+| None | None | Table scan of 32,768 synthetic orders | 90 |
+| Key only | None | Table scan | **90** |
+| Key only | `ix_keys` | Index seek (5) and 712 RID lookup reads | 717 |
+| Both | `ix_covered` | Index seek with `INCLUDE (order_id)` | 6 |
+| Both | None | Covering index seek | **6** |
 
-![HK$910 comparison showing the two forced indexes, the controls and the SQL download](docs/comparison.webp)
+Two runs of the [five-query batch](sql/verify-910-control.sql) on SQL Server 2022 Developer 16.0.4335.5 produced identical [source counters](src/control.json). All five result sets matched in each run. The [original 12 plan recordings](src/measurements.json) remain separate. Logical reads include repeated page visits and exclude writes to the result tables. They cannot predict a production speedup.
+
+![Forced index seeks alongside five measured plans, with the two optimiser choices highlighted](docs/comparison.webp)
 
 ## Reproduce the comparison
 
 - **Browser** · Open [index.html](index.html) locally and press **T** for the 30-second tour. The page model counts distinct pages, so it favours the key-only index at HK$910. Compare the recorded reads to see why the two rankings differ. No sign-in or database is required.
-- **SQL Server** · Run [verify-910.sql](sql/verify-910.sql) once with **F5** in a fresh SSMS test session with SHOWPLAN permission and **Include Actual Execution Plan** off. The batch creates temporary data, verifies all four result sets and reports 712 matches. Check `#NcsQueryLabOrders` under **Messages**. Plans and reads can vary by instance. [verify.sql](sql/verify.sql) retains the HK$500 example.
+- **SQL Server** · Run [verify-910-control.sql](sql/verify-910-control.sql) with **F5** in a fresh SSMS test session with SHOWPLAN permission and **Include Actual Execution Plan** off. Confirm 712 matches and `All five result sets agree`. In **Messages**, read the logical reads for `#NcsQueryLabOrders`. Plans and reads can vary by instance.
+- **Original comparison** · The four-query examples for [HK$910](sql/verify-910.sql) and [HK$500](sql/verify.sql) are still available. The [capture guide](docs/guide.md#optional-local-recapture) explains how to verify the recorded counters locally.
 
 ## How it works
 
@@ -45,10 +49,12 @@ npx playwright install chromium
 node scripts/check.cjs
 ```
 
-**23 tests passed** in the local Node.js and Chromium run. The checks cover 756 filter combinations, 12 recorded plans, SQL downloads, private imports, both languages and mobile layouts. They verify generated files against source. SQL Server execution is a separate step. After editing the source, rebuild with `node scripts/build.cjs`.
+**26 tests passed** in the local Node.js and Chromium run. The checks cover 756 filter combinations, 12 recorded plans, the separate five-query control, SQL downloads, private imports, both languages and mobile layouts. They verify generated files against source. SQL Server execution is a separate step. After editing the source, rebuild with `node scripts/build.cjs`.
 
 ## 繁體中文
 
-[開啟旺角 HK$910 對照](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered) 或下載後開啟 `index.html`，按 **T** 跟隨導覽。兩個指定索引的查詢都傳回 712 筆訂單。非覆蓋索引需要逐筆回表，邏輯讀取共 717 次。覆蓋索引包含訂單編號，只讀取 6 次。全表掃描讀取 90 次，建立兩個索引後由 SQL Server 自行選擇則讀取 6 次。
+[開啟旺角 HK$910 五組對照](https://nc-s.github.io/sql-query-visualiser/?lang=zh-Hant&scenario=lookup&min=910&section=compare&planA=narrow&planB=covered&control=1) 或下載後開啟 `index.html`，按 **T** 跟隨導覽。
 
-按「下載 HK$910 測試 SQL」或使用[測試批次](sql/verify-910.sql)，即可在 SSMS 測試連線一次驗證四組結果。以上數字來自單次合成資料實測，無法直接推算正式環境的延遲。詳見[操作指南](docs/guide.md#繁體中文)。
+只有非覆蓋索引時，SQL Server 選擇全表掃描，邏輯讀取 **90 次**。加入覆蓋索引後，SQL Server 自行選用該索引，讀取 **6 次**。以 `INDEX` 提示強制使用非覆蓋索引，才出現 **717 次**讀取，其中 5 次用於索引搜尋，712 次用於回表取得訂單編號。
+
+按「下載五組對照 SQL」或在 SSMS 測試連線執行[五組測試批次](sql/verify-910-control.sql)。兩次實測的存取路徑及讀取數一致，每次五組查詢均傳回相同的 712 筆訂單。這些合成資料的讀取數無法直接推算正式環境的延遲。詳見[操作指南](docs/guide.md#繁體中文)。

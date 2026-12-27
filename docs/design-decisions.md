@@ -8,7 +8,7 @@ Counting rows alone could miss a substitution. Each run checks the exact order I
 
 A sorted array with binary lower-bound search makes candidate selection easy to inspect. Fixed capacity keeps each page map legible. This model omits B-tree depth, varying record width, read-ahead, cache eviction and the query optimiser. A covering index on a real database may require more leaf pages than a narrower one. The displayed percentage is a change in the count of distinct simulated pages only.
 
-The SQL Server comparison uses the same seeded data and intentionally different access choices. The two forced alternatives isolate possible designs. The unhinted before and after statements show whether the optimiser would select one. Table variables hold each result so the script can compare both directions using EXCEPT and verify row counts. For actual IO inspect the source heap's statistics separately from result capture.
+The SQL Server comparison uses the same seeded data and intentionally different access choices. The two forced alternatives isolate possible designs. The original before and after statements show the optimiser’s choice with no indexes and with both. A separate HK$910 run adds the missing intermediate choice. With just the key-only index available and no index hint, SQL Server scanned the heap in 90 reads. Forcing the key-only index cost 717 reads. Table variables hold each result so the script can compare both directions using EXCEPT and verify row counts. For actual IO inspect the source heap's statistics separately from result capture.
 
 ## Interpret evidence in its own units
 

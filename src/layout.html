@@ -267,6 +267,7 @@
       </div>
       <div id="recordCards"></div>
       <p id="sampleHint" aria-live="polite"></p>
+      <details id="recordedControl" class="controlRun" hidden></details>
       <div class="evidence" id="evidence">
         <div>
           <h3 data-zh="同一查詢，兩種計法">One query, two ways to count</h3>
@@ -340,8 +341,11 @@
         <p id="writeHint"></p>
       </div>
       <div class="decision">
-        <h3 data-zh="估計與實際列數" >Estimate vs actual</h3>
-        <p id="estimateReason"></p>
+        <div class="estimate">
+          <h3 data-zh="估計與實際列數">Estimate vs actual</h3>
+          <p id="estimateReason"></p>
+        </div>
+        <details id="compareControl" class="controlRun" hidden></details>
         <div class="flex wrap labActions">
           <button id="modelWrites" class="action" data-zh="比較 1,000 次新增的寫入成本">Model 1,000 inserts</button>
           <button id="exportBatch" class="action"></button>
