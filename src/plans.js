@@ -48,7 +48,7 @@ const QueryPlans=(()=>{
     for(const query of root.getElementsByTagNameNS(ns,'QueryPlan')){
       const stmt=query.parentElement;
       const source=stmt.getAttribute('StatementText')||'';
-      const target=/\binsert\s+(?:into\s+)?@(baseline|keychoice|narrow|covered|automatic)\b/i.exec(source);
+      const target=/\binsert\s+(?:into\s+)?@(baseline|narrow|covered|automatic)\b/i.exec(source);
       const lab=target && /#NcsQueryLabOrders\b/i.test(source)?target[1].toLowerCase():null;
       const times=[...query.children].find(e=>e.localName==='QueryTimeStats');
       const nodes=[];
@@ -94,7 +94,6 @@ const QueryPlans=(()=>{
     };
     const labs={
       baseline:['1 · Heap before indexing','1 · 建立索引前'],
-      keychoice:['2a · Key-only available, no hint','2a · 只有非覆蓋索引，無索引提示'],
       narrow:['2 · Forced non-covering','2 · 強制非覆蓋索引'],
       covered:['3 · Forced covering','3 · 強制覆蓋索引'],
       automatic:['4 · Optimiser choice','4 · 最佳化器選擇']
@@ -119,17 +118,9 @@ const QueryPlans=(()=>{
       const name=p.lab?t('Lab ','測試 ')+t(...labs[p.lab]):t('Statement','陳述式');
       return new Option('#'+(i+1)+' · '+name,String(i));
     }
-    for(const id of ['compareControl','recordedControl']){
-      const box=$(id);
-      box.ontoggle=saveURL;
-      if(params.get('control')==='1' && params.get('section')===(id==='compareControl'?'compare':'recorded'))box.open=true;
-    }
     function write(search){
       const sample=cases[capture];
       if(!matched)search.set('capture',sample.min);
-      const section=search.get('section');
-      if(sample.min===910 && ((section==='compare' && $('compareControl').open && !$('pairEvidence').hidden) ||
-          (section==='recorded' && $('recordedControl').open)))search.set('control','1');
       search.set('plan',sample.plans[inspected].lab);
       for(const slot of sides)search.set('plan'+slot.id,sample.plans[slot.builtIn].lab);
     }
@@ -220,7 +211,6 @@ const QueryPlans=(()=>{
           '非覆蓋索引的搜尋需要 14 次讀取，另有 4,027 次 RID 回表讀取。覆蓋索引省去回表。'):
         t('The optimiser chose a covering index at both HK$900 and HK$910. Each used six source reads.',
           '最佳化器在 HK$900 及 HK$910 均選擇覆蓋索引，來源資料表的邏輯讀取均為六次。')));
-      showControl($('recordedControl'),sample);
       $('loadCapture').hidden=matched;
       $('pairStatus').classList.toggle('different',!matched);
       text('pairStatus',matched?
@@ -516,70 +506,17 @@ const QueryPlans=(()=>{
     }
     // Reproduce the selected lab capture, even if the simulator has diverged.
     // Never include a visitor's imported plans or user-supplied query text.
-    function downloadBatch(sample,control=false){
+    $('exportBatch').onclick=()=>{
+      if(sides.some(slot=>slot.local))return;
+      const sample=cases[capture];
       const fixed={...QueryScenarios.make('seek'),min:sample.min};
-      const {batch}=QuerySql.build(fixed,sample.rows,{control});
+      const {batch}=QuerySql.build(fixed,sample.rows);
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([batch],{type:'text/plain;charset=utf-8'}));
-      link.download='verify-'+sample.min+(control?'-control':'')+'.sql';
+      link.download='verify-'+sample.min+'.sql';
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-    }
-    $('exportBatch').onclick=()=>{
-      if(!sides.some(slot=>slot.local))downloadBatch(cases[capture]);
     };
-    // Keep the five-query follow-up separate from the original 12 recordings.
-    // It has its own SQL version, statement order and source read counters.
-    function showControl(box,sample){
-      box.hidden=sample.min!==910;
-      if(box.hidden){
-        box.open=false;
-        return;
-      }
-      const lang=t('en','zh');
-      if(box.dataset.rendered===lang)return;
-      box.dataset.rendered=lang;
-      const run=labControlRun;
-      const choice=run.plans.find(p=>p.lab==='keychoice');
-      const both=run.plans.find(p=>p.lab==='automatic');
-      const counts=format(choice.reads)+' vs '+format(both.reads);
-      box.replaceChildren(make('summary',null,t(
-        'No index hints · '+counts+' reads · See five plans',
-        '無索引提示 · '+format(choice.reads)+' 對 '+format(both.reads)+' 次讀取 · 查看五組結果')));
-      box.append(make('p',null,t(
-        'Separate HK$910 test on SQL Server '+run.version+'. All five queries returned the same '+format(run.rows)+' orders.',
-        '獨立 HK$910 實驗使用 SQL Server '+run.version+'。五個查詢均傳回相同的 '+format(run.rows)+' 筆訂單。')));
-      const table=make('table');
-      const head=table.createTHead().insertRow();
-      for(const col of [t('Index options','索引條件'),t('Source path','存取路徑'),t('Reads','讀取')]){
-        const th=make('th',null,col);
-        th.scope='col';
-        head.append(th);
-      }
-      const names={
-        baseline:t('No index','無索引'),
-        keychoice:t('Key only · auto','只有非覆蓋 · 自選'),
-        narrow:t('Key only · forced','指定非覆蓋'),
-        covered:t('Covering · forced','指定覆蓋'),
-        automatic:t('Both · auto','兩個索引 · 自選')
-      };
-      const body=table.createTBody();
-      for(const plan of run.plans){
-        const row=body.insertRow();
-        if(plan===choice || plan===both)row.className='observedChoice';
-        row.insertCell().textContent=names[plan.lab];
-        row.insertCell().textContent=plan.source.map(n=>n.op).join(' + ');
-        row.insertCell().textContent=format(plan.reads);
-      }
-      box.append(table);
-      if(box.id==='recordedControl')box.append(make('p',null,t(
-        'Given just the non-covering index, SQL Server scanned the heap. With both indexes available, it chose the covering index.',
-        '只有非覆蓋索引時，SQL Server 選擇全表掃描。兩個索引都可用時，則選擇覆蓋索引。')));
-      const button=make('button','action',t('Download five-query SQL','下載五組對照 SQL'));
-      button.type='button';
-      button.onclick=()=>downloadBatch(sample,true);
-      box.append(button);
-    }
     function drawEvidence(){
       const sample=cases[capture];
       const peak=Math.max(...sides.map(s=>sample.reads[s.builtIn]));
@@ -604,16 +541,10 @@ const QueryPlans=(()=>{
         t('Logical reads include repeated page visits. The simulation counts distinct pages. Neither predicts latency.',
           '邏輯讀取會計入重複讀取。模擬只計不同頁數，兩者都不能預測延遲。'));
       const scan=format(sample.reads[0]),automatic=format(sample.reads[3]);
-      const keyScan=format(labControlRun.plans.find(p=>p.lab==='keychoice').reads);
-      const indexChoice=format(labControlRun.plans.find(p=>p.lab==='automatic').reads);
-      const forced=sample.reads.slice(1,3).map(format);
-      text('labControl',sample.min===910?t(
-        'INDEX hints forced the two seeks ('+forced.join(' vs ')+' reads). With just the non-covering index, SQL Server chose a heap scan at '+keyScan+' reads. With both indexes and no hint, it chose the covering index at '+indexChoice+' reads.',
-        '兩組索引搜尋以 INDEX 提示指定索引，分別讀取 '+forced.join(' 次和 ')+' 次。只有非覆蓋索引時，SQL Server 選擇全表掃描，讀取 '+keyScan+' 次。兩個索引都可用時，則自行選擇覆蓋索引，讀取 '+indexChoice+' 次。'):t(
+      text('labControl',t(
         'INDEX hints force the two index plans. Heap scan: '+scan+' reads. With both indexes available and no hint, SQL Server used '+automatic+' reads.',
         '兩個索引方案均用 INDEX 提示指定索引。全表掃描讀取 '+scan+' 次。建立兩個索引後，讓 SQL Server 自行選擇則讀取 '+automatic+' 次。'));
-      showControl($('compareControl'),sample);
-      text('exportBatch',t('Download HK$'+sample.min+' SQL · 4 queries','下載 HK$'+sample.min+' 測試 SQL · 四組'));
+      text('exportBatch',t('Download HK$'+sample.min+' SQL','下載 HK$'+sample.min+' 測試 SQL'));
       const workload={...QueryScenarios.make('seek'),batch:1000};
       const [thin,wide]=[false,true].map(cover=>format(QueryEngine.writes(workload,cover).bytes));
       text('writeHint',t('Model · Adding order_id raises the index payload from '+thin+' to '+wide+' bytes per 1,000 inserts.',

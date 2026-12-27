@@ -1,7 +1,7 @@
 'use strict';
 const QuerySql = ((cfg) => {
   // Only allow-listed UI values can enter a batch. Never interpolate URL text.
-  function build(state,expected,{control=false}={}){
+  function build(state,expected){
     for(const [key,opts] of Object.entries(cfg.choices)){
       if(!opts.includes(state[key])) throw new RangeError('Invalid setting: '+key);
     }
@@ -31,18 +31,13 @@ const QuerySql = ((cfg) => {
       'SET STATISTICS TIME OFF;',
       'SET STATISTICS IO OFF;'
     ].join('\n');
-    // The companion batch adds a freely chosen plan at the point when
-    // ix_keys exists but ix_covered does not. The original four cases stay
-    // byte-identical to the batch used to capture measurements.json.
-    const targets=control?['keychoice','narrow','covered','automatic']:['narrow','covered','automatic'];
-    const count=control?'five':'four';
-    const verify=targets.map(target=>
+    const verify=['narrow','covered','automatic'].map(target=>
       'IF (SELECT COUNT(*) FROM @'+target+') <> @expected\n   OR EXISTS (SELECT * FROM @baseline EXCEPT SELECT * FROM @'+target+')\n   OR EXISTS (SELECT * FROM @'+target+' EXCEPT SELECT * FROM @baseline)\n   THROW 51002, \'Unexpected results in '+target+' plan.\', 1;').join('\n');
     const batch=[
       '-- SQL Query Visualiser | SQL Server 2016+ | Run the entire batch in a fresh session.',
       '-- Uses a local temporary heap and table variables only. No permanent objects.',
       '-- Use a test database with SHOWPLAN permission. Keep Include Actual Execution Plan OFF (Ctrl+M toggles it).',
-      '-- Run once (F5). Save each of '+count+' STATISTICS XML results as a separate .sqlplan or .xml file.',
+      '-- Run once (F5). Save each of four STATISTICS XML results as a separate .sqlplan or .xml file.',
       '-- Messages shows STATISTICS IO and TIME. Compare execution times separately from compilation.',
       '-- Browser counts model distinct fixed-capacity pages. Do not expect equal IO figures.',
       '-- Each measured query writes to a separate table variable for result comparison.',
@@ -56,7 +51,6 @@ const QuerySql = ((cfg) => {
       'DECLARE @expected int = '+expected+', @n int = '+size+', @i int = 0;',
       'DECLARE @scale bigint = 4294967296, @seed bigint = 20261225, @draw bigint;',
       'DECLARE @baseline TABLE '+spec+';',
-      ...(control?['DECLARE @keychoice TABLE '+spec+';']:[]),
       'DECLARE @narrow TABLE '+spec+';',
       'DECLARE @covered TABLE '+spec+';',
       'DECLARE @automatic TABLE '+spec+';',
@@ -80,8 +74,7 @@ const QuerySql = ((cfg) => {
       "IF (SELECT COUNT(*) FROM @baseline) <> @expected THROW 51001, 'Unexpected reference count.', 1;",
       '',
       ddl(false),
-      ...(control?[run('keychoice',null,'2a. Key-only index available | optimiser choice'),'']:[]),
-      run('narrow','ix_keys',(control?'2b':'2')+'. Key-only index | forced for comparison'),
+      run('narrow','ix_keys','2. Key-only index | forced for comparison'),
       '',
       ddl(true),
       run('covered','ix_covered','3. Covering index | forced for comparison'),
@@ -89,7 +82,7 @@ const QuerySql = ((cfg) => {
       run('automatic',null,'4. After indexing | optimiser choice'),
       '',
       verify,
-      "SELECT @n AS source_rows, @expected AS matching_orders, 'All "+count+" result sets agree' AS verification;",
+      "SELECT @n AS source_rows, @expected AS matching_orders, 'All four result sets agree' AS verification;",
       'DROP TABLE '+table+';',
       'IF @hadNoCount = 0 SET NOCOUNT OFF;',
       'END TRY',

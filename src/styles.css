@@ -662,26 +662,3 @@ header.lab-head{--nav-accent:var(--lime);background:#101416;border-bottom-color:
 @media(max-width:680px) and (min-height:550px){
   body:not(.nc-touring) #pairSummary.recorded{top:62px}
 }
-
-/* HK$910 control. Keep the actual access path and index availability distinct. */
-.controlRun{margin-top:10px;max-width:100%;font-size:13px;line-height:1.55}
-.controlRun summary{cursor:pointer;color:var(--lime);padding:5px 0;font-weight:600}
-.controlRun p{margin:8px 0;color:#c5d2dc}
-.controlRun .action{margin-top:10px;min-height:40px}
-.controlRun table{margin:8px 0 4px;table-layout:fixed;overflow-wrap:anywhere}
-.controlRun th,.controlRun td{font:inherit;padding:7px 4px}
-.controlRun th:last-child,.controlRun td:last-child{width:4.4em;font-variant-numeric:tabular-nums}
-.controlRun .observedChoice{background:#1c3022;color:var(--lime)}
-@media(max-width:740px){
-  .controlRun{font-size:12px}
-  .controlRun summary{min-height:40px}
-}
-
-@media(min-width:741px){
-  #pairEvidence:has(#compareControl[open]){grid-template-columns:1.1fr 1fr;gap:14px 22px;align-content:start}
-  #pairEvidence:has(#compareControl[open]) .decision{display:contents}
-  #pairEvidence:has(#compareControl[open]) .estimate{border-top:1px solid var(--line);padding-top:14px}
-  #pairEvidence:has(#compareControl[open]) .labActions{margin-top:0;align-self:start}
-  #compareControl[open]{grid-column:2;grid-row:1/4;margin:0;border-left:1px solid var(--line);padding-left:20px}
-  #compareControl[open] summary{padding:0}
-}
